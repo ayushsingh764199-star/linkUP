@@ -27,6 +27,8 @@ class Api {
     if (o != null && o.isNotEmpty) return o.endsWith('/') ? o.substring(0, o.length - 1) : o;
     const fromBuild = String.fromEnvironment('API_URL');
     if (fromBuild.isNotEmpty) return fromBuild;
+    // Web version opened from the real server (e.g. http://1.2.3.4/app/) → same server.
+    if (kIsWeb && !{'localhost', '127.0.0.1'}.contains(Uri.base.host)) return Uri.base.origin;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) return 'http://10.0.2.2:8000';
     return 'http://localhost:8000';
   }

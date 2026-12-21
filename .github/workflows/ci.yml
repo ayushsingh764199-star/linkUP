@@ -59,11 +59,44 @@ jobs:
       - name: Analyze (errors fail the build; warnings are shown but allowed)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
+      # The APK talks to the server address in deploy/SERVER_URL (if set).
       - name: Build APK
-        run: flutter build apk --release
+        run: |
+          URL=$(cat ../deploy/SERVER_URL 2>/dev/null | tr -d '[:space:]' || true)
+          if [ -n "$URL" ]; then
+            flutter build apk --release --dart-define=API_URL=$URL
+          else
+            flutter build apk --release
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: linkup-apk
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+
+  # Web version for iPhones / any browser. The server pulls the "web-build" branch
+  # and serves it at http://<server>/app/
+  web:
+    runs-on: ubuntu-latest
+    needs: android            # only publish if the app passed analyze + tests
+    permissions:
+      contents: write         # allowed to push the web-build branch
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter create . --project-name linkup --platforms web
+      - run: flutter pub get
+      - run: flutter build web --release --base-href /app/
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: web-build
+          publish_dir: mobile/build/web
+          force_orphan: true
