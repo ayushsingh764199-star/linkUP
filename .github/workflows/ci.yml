@@ -37,6 +37,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle             # reuse Android build downloads between runs
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -63,11 +64,14 @@ jobs:
       - name: Build APK
         run: |
           URL=$(cat ../deploy/SERVER_URL 2>/dev/null | tr -d '[:space:]' || true)
-          if [ -n "$URL" ]; then
-            flutter build apk --release --dart-define=API_URL=$URL
-          else
-            flutter build apk --release
-          fi
+          ARGS="--release"
+          [ -n "$URL" ] && ARGS="$ARGS --dart-define=API_URL=$URL"
+          # Download servers sometimes say "429 Too Many Requests" — retry up to 3 times.
+          for i in 1 2 3; do
+            flutter build apk $ARGS && exit 0
+            echo "Build attempt $i failed, retrying in 60s…"; sleep 60
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
