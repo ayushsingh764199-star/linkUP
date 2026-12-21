@@ -1,0 +1,130 @@
+// Talks to the LinkUp backend (the "client" in client-server).
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+import 'package:image_picker/image_picker.dart';
+
+class ApiException implements Exception {
+  final int status;
+  final String message;
+  ApiException(this.status, this.message);
+  @override
+  String toString() => message;
+}
+
+class Api {
+  /// Where the backend lives.
+  /// - Android emulator: 10.0.2.2 means "my PC's localhost".
+  /// - Web / Windows / Mac / iOS simulator: localhost.
+  /// - Real phone on your Wi-Fi: flutter run --dart-define=API_URL=http://<PC IP>:8000
+  static String get base {
+    const fromBuild = String.fromEnvironment('API_URL');
+    if (fromBuild.isNotEmpty) return fromBuild;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) return 'http://10.0.2.2:8000';
+    return 'http://localhost:8000';
+  }
+
+  static String? token;
+
+  /// Called when the server says the login expired (401). Session sets this.
+  static VoidCallback? onUnauthorized;
+
+  static Map<String, String> get _headers => {
+        'Content-Type': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+      };
+
+  static Uri uri(String path, [Map<String, dynamic>? q]) {
+    final u = Uri.parse('$base$path');
+    if (q == null) return u;
+    return u.replace(queryParameters: {
+      for (final e in q.entries)
+        if (e.value != null) e.key: '${e.value}'
+    });
+  }
+
+  /// Full URL for a "/media/..." path from the server.
+  static String media(String? path) {
+    if (path == null || path.isEmpty) return '';
+    return path.startsWith('http') ? path : '$base$path';
+  }
+
+  static String get wsUrl => '${base.replaceFirst('http', 'ws')}/ws?token=$token';
+
+  static dynamic _decode(http.Response res) {
+    dynamic body;
+    try {
+      body = res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
+    } catch (_) {
+      body = null;
+    }
+    if (res.statusCode == 401 && token != null) onUnauthorized?.call();
+    if (res.statusCode >= 400) {
+      var msg = 'Something went wrong (${res.statusCode})';
+      final detail = body is Map ? body['detail'] : null;
+      if (detail is String) msg = detail;
+      if (detail is List && detail.isNotEmpty && detail.first is Map) {
+        // FastAPI validation errors: [{"loc": [...], "msg": "..."}]
+        final first = detail.first as Map;
+        final field = (first['loc'] as List?)?.last;
+        msg = '${field != null ? '$field: ' : ''}${first['msg']}';
+      }
+      throw ApiException(res.statusCode, msg);
+    }
+    return body;
+  }
+
+  static Future<T> _guard<T>(Future<T> Function() call) async {
+    try {
+      return await call().timeout(const Duration(seconds: 30));
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      throw ApiException(0, "Can't reach LinkUp — check your internet (server: $base)");
+    }
+  }
+
+  static Future<dynamic> get(String path, [Map<String, dynamic>? q]) =>
+      _guard(() async => _decode(await http.get(uri(path, q), headers: _headers)));
+
+  static Future<dynamic> post(String path, [Object? body]) =>
+      _guard(() async => _decode(await http.post(uri(path), headers: _headers, body: jsonEncode(body ?? {}))));
+
+  static Future<dynamic> put(String path, [Object? body]) =>
+      _guard(() async => _decode(await http.put(uri(path), headers: _headers, body: jsonEncode(body ?? {}))));
+
+  static Future<dynamic> patch(String path, [Object? body]) =>
+      _guard(() async => _decode(await http.patch(uri(path), headers: _headers, body: jsonEncode(body ?? {}))));
+
+  static Future<dynamic> delete(String path) =>
+      _guard(() async => _decode(await http.delete(uri(path), headers: _headers)));
+
+  /// Upload photos/videos as multipart/form-data (works on phone, desktop and web).
+  static Future<dynamic> upload(String path, List<XFile> files,
+      {String field = 'files', Map<String, String> fields = const {}}) {
+    return _guard(() async {
+      final req = http.MultipartRequest('POST', uri(path));
+      if (token != null) req.headers['Authorization'] = 'Bearer $token';
+      req.fields.addAll(fields);
+      for (final f in files) {
+        req.files.add(http.MultipartFile.fromBytes(field, await f.readAsBytes(),
+            filename: f.name, contentType: MediaType.parse(f.mimeType ?? guessMime(f.name))));
+      }
+      final streamed = await req.send().timeout(const Duration(minutes: 5));
+      return _decode(await http.Response.fromStream(streamed));
+    });
+  }
+
+  static String guessMime(String name) {
+    final n = name.toLowerCase();
+    if (n.endsWith('.png')) return 'image/png';
+    if (n.endsWith('.webp')) return 'image/webp';
+    if (n.endsWith('.gif')) return 'image/gif';
+    if (n.endsWith('.mp4')) return 'video/mp4';
+    if (n.endsWith('.mov')) return 'video/quicktime';
+    if (n.endsWith('.webm')) return 'video/webm';
+    return 'image/jpeg';
+  }
+}

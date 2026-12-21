@@ -1,0 +1,287 @@
+import 'package:flutter/material.dart';
+
+import '../core/api.dart';
+import '../core/format.dart';
+import '../core/theme.dart';
+import '../motion/effects.dart';
+import '../motion/motion.dart';
+import '../screens/comments_sheet.dart';
+import '../screens/photo_viewer.dart';
+import '../screens/profile_screen.dart';
+import 'common.dart';
+
+/// A feed post: header, fanned photo stack (like the design), caption, like/comment pills.
+/// Double-tap the photo to like it — big heart + particles.
+class PostCard extends StatefulWidget {
+  final Map<String, dynamic> post;
+  final VoidCallback? onDeleted;
+  const PostCard({super.key, required this.post, this.onDeleted});
+
+  @override
+  State<PostCard> createState() => _PostCardState();
+}
+
+class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin {
+  late Map<String, dynamic> p = widget.post;
+  final _heart = GlobalKey<BigHeartState>();
+  final _burst = GlobalKey<BurstState>();
+  late final AnimationController _fan = AnimationController(vsync: this, duration: Motion.s.d(900));
+  bool _beat = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_fan.duration == Duration.zero) {
+      _fan.value = 1;
+    } else {
+      Future.delayed(Motion.s.d(350), () {
+        if (mounted) _fan.forward();
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(PostCard old) {
+    super.didUpdateWidget(old);
+    if (old.post != widget.post) p = widget.post;
+  }
+
+  @override
+  void dispose() {
+    _fan.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggleLike({bool onlyLike = false}) async {
+    final liked = p['liked'] == true;
+    if (onlyLike && liked) return;
+    // Optimistic update: change the screen first, then tell the server.
+    setState(() {
+      p = {...p, 'liked': !liked, 'likes': (p['likes'] as int) + (liked ? -1 : 1)};
+      _beat = !liked;
+    });
+    if (!liked) {
+      Motion.tick();
+      _burst.currentState?.fire();
+    }
+    try {
+      final r = liked ? await Api.delete('/posts/${p['id']}/like') : await Api.post('/posts/${p['id']}/like');
+      if (mounted) setState(() => p = Map<String, dynamic>.from(r as Map));
+    } catch (e) {
+      if (mounted) {
+        setState(() => p = {...p, 'liked': liked, 'likes': (p['likes'] as int) + (liked ? 1 : -1)});
+        toast(context, e);
+      }
+    }
+  }
+
+  void _doubleTap() {
+    _heart.currentState?.show();
+    _toggleLike(onlyLike: true);
+  }
+
+  Future<void> _openComments() async {
+    final count = await showCommentsSheet(context, p['id'] as int);
+    if (count != null && mounted) setState(() => p = {...p, 'comments': count});
+  }
+
+  Future<void> _menu() async {
+    final del = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: ListTile(
+          leading: const Icon(Icons.delete_outline_rounded, color: C.heart),
+          title: const Text('Delete post', style: TextStyle(color: C.heart, fontWeight: FontWeight.w700)),
+          onTap: () => Navigator.pop(ctx, true),
+        ),
+      ),
+    );
+    if (del != true || !mounted) return;
+    if (!await confirm(context, 'Delete this post?', "This can't be undone.", yes: 'Delete', danger: true)) return;
+    try {
+      await Api.delete('/posts/${p['id']}');
+      widget.onDeleted?.call();
+    } catch (e) {
+      if (mounted) toast(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final author = Map<String, dynamic>.from(p['author'] as Map);
+    final media = (p['media'] as List).cast<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+    return AppCard(
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      radius: 30,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Pressable(
+            onTap: () => push(context, ProfileScreen(username: author['username'] as String)),
+            child: Avatar(author, size: 42),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(author['name'] as String, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              Text('@${author['username']} · ${timeAgo(p['created_at'])}', style: const TextStyle(fontSize: 12, color: C.muted)),
+            ]),
+          ),
+          if (p['is_mine'] == true) RoundButton(Icons.more_horiz_rounded, tooltip: 'Post options', onTap: _menu, size: 38),
+        ]),
+        const SizedBox(height: 14),
+        GestureDetector(
+          onDoubleTap: _doubleTap,
+          onTap: () => Navigator.of(context).push(fadeRoute(PhotoViewer(items: media, heroPrefix: 'post${p['id']}'))),
+          child: Burst(
+            key: _burst,
+            style: BurstStyle.hearts,
+            child: Stack(alignment: Alignment.center, children: [
+              _Fan(media: media, fan: _fan, heroPrefix: 'post${p['id']}'),
+              BigHeart(key: _heart),
+            ]),
+          ),
+        ),
+        if ((p['caption'] as String).isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(p['caption'] as String, style: const TextStyle(fontSize: 14, height: 1.5, color: C.sub)),
+        ],
+        const SizedBox(height: 12),
+        Row(children: [
+          _ActionPill(
+            onTap: _toggleLike,
+            child: Row(children: [
+              AnimatedScale(
+                scale: _beat ? 1.0 : 1.0,
+                duration: Motion.s.d(300),
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey(p['liked']),
+                  tween: Tween(begin: p['liked'] == true ? 1.5 : 1.0, end: 1.0),
+                  duration: Motion.s.d(450),
+                  curve: Motion.s.springy ? Curves.elasticOut : Curves.easeOut,
+                  builder: (_, s, child) => Transform.scale(scale: s, child: child),
+                  child: Icon(p['liked'] == true ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                      size: 19, color: p['liked'] == true ? C.heart : C.night),
+                ),
+              ),
+              const SizedBox(width: 6),
+              AnimatedSwitcher(
+                duration: Motion.s.d(250),
+                transitionBuilder: (c, a) => SlideTransition(
+                    position: Tween(begin: const Offset(0, .6), end: Offset.zero).animate(a), child: FadeTransition(opacity: a, child: c)),
+                child: Text('${p['likes']}', key: ValueKey(p['likes']), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+              ),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          _ActionPill(
+            onTap: _openComments,
+            child: Row(children: [
+              const Icon(Icons.mode_comment_outlined, size: 18),
+              const SizedBox(width: 6),
+              Text('${p['comments']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Pressable(
+              onTap: _openComments,
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(color: const Color(0xFFF2F7FD), borderRadius: BorderRadius.circular(99)),
+                child: const Row(children: [
+                  Icon(Icons.sentiment_satisfied_alt_rounded, size: 16, color: C.muted),
+                  SizedBox(width: 6),
+                  Text('Comment…', style: TextStyle(fontSize: 12, color: C.muted)),
+                ]),
+              ),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _ActionPill extends StatelessWidget {
+  final Widget child;
+  final VoidCallback onTap;
+  const _ActionPill({required this.child, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+        onTap: onTap,
+        child: Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), border: Border.all(color: C.line)),
+          child: child,
+        ),
+      );
+}
+
+/// One photo = big rounded image. Two or more = the fanned stack from the design,
+/// which opens out like playing cards when the post appears.
+class _Fan extends StatelessWidget {
+  final List<Map<String, dynamic>> media;
+  final AnimationController fan;
+  final String heroPrefix;
+  const _Fan({required this.media, required this.fan, required this.heroPrefix});
+
+  Widget _tile(Map<String, dynamic> m, {double radius = 26, bool hero = false, int i = 0}) {
+    Widget img = Stack(fit: StackFit.expand, children: [
+      NetImage(m['thumb'] as String?),
+      if (m['kind'] == 'video')
+        const Center(child: CircleAvatar(backgroundColor: Colors.black45, child: Icon(Icons.play_arrow_rounded, color: Colors.white))),
+    ]);
+    if (hero) img = Hero(tag: '$heroPrefix-$i', child: img);
+    return ClipRRect(borderRadius: BorderRadius.circular(radius), child: img);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (media.length == 1) {
+      return AspectRatio(aspectRatio: 1, child: _tile(media.first, hero: true));
+    }
+    return SizedBox(
+      height: 240,
+      child: AnimatedBuilder(
+        animation: fan,
+        builder: (_, __) {
+          final t = Motion.s.springy ? Curves.easeOutBack.transform(fan.value) : Curves.easeOut.transform(fan.value);
+          return Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+            if (media.length > 2)
+              Transform.translate(
+                offset: Offset(22 * t, 6),
+                child: Transform.rotate(angle: .14 * t, child: _shadowed(SizedBox(width: 200, height: 200, child: _tile(media[2])))),
+              ),
+            Transform.translate(
+              offset: Offset(-22 * t, 6),
+              child: Transform.rotate(angle: -.16 * t, child: _shadowed(SizedBox(width: 200, height: 200, child: _tile(media[1])))),
+            ),
+            _shadowed(Container(
+              width: 228,
+              height: 228,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30)),
+              child: _tile(media.first, hero: true),
+            )),
+            Positioned(
+              right: 8,
+              bottom: 8,
+              child: Chip2('${media.length} 📸', bg: C.night, fg: Colors.white),
+            ),
+          ]);
+        },
+      ),
+    );
+  }
+
+  Widget _shadowed(Widget child) => DecoratedBox(
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), boxShadow: [
+          BoxShadow(color: C.night.withOpacity(.16), blurRadius: 24, offset: const Offset(0, 12)),
+        ]),
+        child: child,
+      );
+}
