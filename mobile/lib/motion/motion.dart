@@ -1,9 +1,8 @@
 import 'dart:ui' show FrameTiming, PlatformDispatcher;
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_displaymode/flutter_displaymode.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// How fancy the animations are allowed to be on this phone.
@@ -57,12 +56,7 @@ class Motion {
     final prefs = await SharedPreferences.getInstance();
     _userReduced = prefs.getBool('reduce_effects') ?? false;
 
-    // 1. Ask Android for its fastest screen mode (many phones default to 60 Hz for apps).
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      try {
-        await FlutterDisplayMode.setHighRefreshRate();
-      } catch (_) {}
-    }
+    // 1. Modern Flutter on Android already draws at the screen's top refresh rate.
     // 2. Read the screen's refresh rate.
     try {
       final displays = PlatformDispatcher.instance.displays;
