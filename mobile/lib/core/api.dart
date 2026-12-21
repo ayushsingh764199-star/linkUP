@@ -19,7 +19,12 @@ class Api {
   /// - Android emulator: 10.0.2.2 means "my PC's localhost".
   /// - Web / Windows / Mac / iOS simulator: localhost.
   /// - Real phone on your Wi-Fi: flutter run --dart-define=API_URL=http://<PC IP>:8000
+  /// Server address typed on the login screen (saved on the phone). Wins over everything.
+  static String? serverOverride;
+
   static String get base {
+    final o = serverOverride?.trim();
+    if (o != null && o.isNotEmpty) return o.endsWith('/') ? o.substring(0, o.length - 1) : o;
     const fromBuild = String.fromEnvironment('API_URL');
     if (fromBuild.isNotEmpty) return fromBuild;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) return 'http://10.0.2.2:8000';

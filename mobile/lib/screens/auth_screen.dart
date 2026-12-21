@@ -132,6 +132,20 @@ class _AuthScreenState extends State<AuthScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   ),
+                  // Which LinkUp server to use: your PC on Wi-Fi now, the AWS address later.
+                  Center(
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.dns_rounded, size: 16, color: C.muted),
+                      label: Text('Server: ${Api.base}', style: const TextStyle(color: C.muted, fontSize: 12)),
+                      onPressed: () async {
+                        final v = await askText(context, 'Server address',
+                            hint: 'http://192.168.1.7:8000', initial: Api.base, ok: 'Use this');
+                        if (v == null) return;
+                        await Session.setServer(v);
+                        setState(() {});
+                      },
+                    ),
+                  ),
                 ]),
               ),
             ),

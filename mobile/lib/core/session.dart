@@ -18,6 +18,7 @@ class Session {
   static Future<bool> restore() async {
     Api.onUnauthorized = () => logout();
     final prefs = await SharedPreferences.getInstance();
+    Api.serverOverride = prefs.getString('server');
     final token = prefs.getString('token');
     if (token == null) return false;
     Api.token = token;
@@ -34,6 +35,18 @@ class Session {
     }
     Live.connect();
     return true;
+  }
+
+  /// Save the server address from the login screen (e.g. http://192.168.1.7:8000).
+  static Future<void> setServer(String? url) async {
+    final prefs = await SharedPreferences.getInstance();
+    final v = url?.trim() ?? '';
+    Api.serverOverride = v.isEmpty ? null : (v.startsWith('http') ? v : 'http://$v');
+    if (Api.serverOverride == null) {
+      await prefs.remove('server');
+    } else {
+      await prefs.setString('server', Api.serverOverride!);
+    }
   }
 
   static Future<void> loggedIn(Map<String, dynamic> res) async {
