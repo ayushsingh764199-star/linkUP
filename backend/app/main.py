@@ -13,6 +13,7 @@ from sqlalchemy import event
 
 from .config import CORS_ORIGINS, MEDIA_DIR, REMINDERS
 from .database import Base, engine
+from .ratelimit import FloodGuard
 from .realtime import hub
 from .routers import auth, chat, dump, money, notifications, plans, posts, squads, users
 
@@ -36,6 +37,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="LinkUp API", version="0.2.0", lifespan=lifespan)
+app.add_middleware(FloodGuard)  # 429 for request floods (Nginx adds a second layer on the server)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
 for r in (auth, users, posts, squads, plans, money, dump, chat, notifications):

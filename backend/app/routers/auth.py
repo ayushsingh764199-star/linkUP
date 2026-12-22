@@ -1,12 +1,14 @@
 import re
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import User
+from ..ratelimit import (check_login_allowed, check_signup_allowed, client_ip, record_login_failure,
+                         record_login_success)
 from ..security import create_token, current_user, hash_password, verify_password
 from .users import me_json
 
@@ -41,9 +43,10 @@ def check_username(db: Session, username: str, exclude_id: int | None = None) ->
 
 
 @router.post("/signup", status_code=201)
-def signup(body: SignupIn, db: Session = Depends(get_db)):
+def signup(body: SignupIn, request: Request, db: Session = Depends(get_db)):
     if not body.is_adult:
         raise HTTPException(422, "You must be 18 or older to use LinkUp")
+    check_signup_allowed(client_ip(request))  # stops bots mass-creating accounts
     email = body.email.strip().lower()
     if not EMAIL_RE.match(email):
         raise HTTPException(422, "That email doesn't look right")
@@ -57,12 +60,16 @@ def signup(body: SignupIn, db: Session = Depends(get_db)):
 
 
 @router.post("/login")
-def login(body: LoginIn, db: Session = Depends(get_db)):
+def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     key = body.login.strip().lower()
+    ip = client_ip(request)
+    check_login_allowed(ip, key)  # locked after too many wrong passwords
     user = db.scalar(select(User).where(or_(func.lower(User.email) == key, User.username == key)))
     # Same message whether the account exists or not, so attackers can't probe for emails.
     if not user or not verify_password(body.password, user.password_hash):
+        record_login_failure(ip, key)
         raise HTTPException(401, "Wrong email/username or password")
+    record_login_success(key)
     return {"token": create_token(user.id), "user": me_json(db, user)}
 
 

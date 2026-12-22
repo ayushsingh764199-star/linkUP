@@ -38,7 +38,9 @@ fi
 
 # 2. Packages.
 apt-get update -y
-apt-get install -y python3 python3-venv python3-pip git nginx sqlite3 iptables-persistent
+apt-get install -y python3 python3-venv python3-pip git nginx sqlite3 iptables-persistent unattended-upgrades
+# Install Ubuntu security patches automatically every day.
+dpkg-reconfigure -f noninteractive unattended-upgrades
 
 # 3. A dedicated user with no login shell runs the app (least privilege).
 id linkup >/dev/null 2>&1 || useradd --system --home "$DATA_DIR" --shell /usr/sbin/nologin linkup
@@ -100,11 +102,34 @@ systemctl enable --now linkup
 
 # 5. Nginx reverse proxy on port 80.
 cat > /etc/nginx/sites-available/linkup <<'EOF'
+# ── Flood protection (per visitor IP) ──
+# API: 20 requests/second steady, short bursts of 40 allowed.
+limit_req_zone $binary_remote_addr zone=api:10m rate=20r/s;
+# Login & sign-up: 10 per minute — enough for humans, useless for password-guessing bots.
+limit_req_zone $binary_remote_addr zone=auth:10m rate=10r/m;
+# At most 40 open connections per IP (stops one machine hogging the server).
+limit_conn_zone $binary_remote_addr zone=perip:10m;
+
 server {
     listen 80 default_server;
     listen [::]:80 default_server;
     server_name _;
     client_max_body_size 110m;          # big enough for a 100 MB video
+    server_tokens off;                  # don't advertise the Nginx version
+    limit_conn perip 40;
+    limit_req_status 429;
+    limit_conn_status 429;
+    client_body_timeout 30s;            # drop clients that send data painfully slowly
+    client_header_timeout 15s;
+
+    location ~ ^/auth/(login|signup)$ {   # only login/sign-up get the strict limit
+        limit_req zone=auth burst=5 nodelay;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
 
     # Web version of the app (iPhones / any browser): http://<server>/app/
     location /app/ {
@@ -113,6 +138,7 @@ server {
     }
 
     location / {
+        limit_req zone=api burst=40 nodelay;
         proxy_pass http://127.0.0.1:8000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;     # WebSockets (live chat)

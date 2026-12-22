@@ -17,6 +17,9 @@ from app.main import app
 
 @pytest.fixture(autouse=True)
 def fresh_db():
+    from app import ratelimit
+    ratelimit.reset_all()
+    ratelimit.MAX_SIGNUPS_PER_IP = 1000  # tests sign up many users from one "IP"
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     yield

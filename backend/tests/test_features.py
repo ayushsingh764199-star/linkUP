@@ -262,3 +262,35 @@ def test_notifications_inbox(people):
 
 def test_health(client):
     assert client.get("/health").json()["status"] == "ok"
+
+
+# ───────── Security ─────────
+def test_login_lockout_after_wrong_passwords(client, people):
+    people("aarav")
+    for _ in range(5):
+        assert client.post("/auth/login", json={"login": "aarav", "password": "guess"}).status_code == 401
+    r = client.post("/auth/login", json={"login": "aarav", "password": "secret123"})
+    assert r.status_code == 429  # locked — even the right password waits now
+    assert "Retry-After" in r.headers
+
+
+def test_signup_limit_per_ip(client):
+    from app import ratelimit
+    ratelimit.MAX_SIGNUPS_PER_IP = 2
+    for i in range(2):
+        assert client.post("/auth/signup", json={"email": f"b{i}@x.com", "username": f"bot{i}x", "name": "Bot",
+                                                 "password": "secret123", "is_adult": True}).status_code == 201
+    r = client.post("/auth/signup", json={"email": "b9@x.com", "username": "bot9x", "name": "Bot",
+                                          "password": "secret123", "is_adult": True})
+    assert r.status_code == 429
+
+
+def test_flood_guard(client):
+    from app import ratelimit
+    old = ratelimit.MAX_REQ_PER_SECOND
+    ratelimit.MAX_REQ_PER_SECOND = 10
+    try:
+        codes = [client.get("/auth/me").status_code for _ in range(25)]
+        assert 429 in codes  # the burst got cut off
+    finally:
+        ratelimit.MAX_REQ_PER_SECOND = old
