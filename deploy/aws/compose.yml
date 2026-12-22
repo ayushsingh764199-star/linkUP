@@ -1,0 +1,29 @@
+# What runs on the AWS server (EC2). Terraform copies this file to /opt/linkup/.
+# Two containers:
+#   web -> Nginx: serves the web app at /app/ and forwards everything else to api
+#   api -> the FastAPI backend
+# REGISTRY comes from /opt/linkup/.env (your Amazon ECR address).
+services:
+  api:
+    image: ${REGISTRY}/linkup-backend:latest
+    env_file: linkup.env          # SECRET_KEY, generated on the server, never in Git
+    volumes:
+      - linkup-data:/data         # database + uploaded photos survive redeploys
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  web:
+    image: ${REGISTRY}/linkup-web:latest
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  linkup-data:

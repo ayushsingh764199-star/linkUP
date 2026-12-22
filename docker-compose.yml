@@ -1,0 +1,16 @@
+# Run LinkUp's backend on your own PC with Docker Desktop:
+#   docker compose up --build
+# Then open http://localhost:8000/health
+services:
+  api:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      SECRET_KEY: local-dev-only-not-secret-0123456789abcdef
+    volumes:
+      - linkup-data:/data
+    restart: unless-stopped
+
+volumes:
+  linkup-data:

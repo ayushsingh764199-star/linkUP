@@ -122,3 +122,7 @@ card flips in and counts up, the profile cover has parallax, the nav pill stretc
 | 11. Monitoring: CloudWatch, CloudTrail, alerts, phone push (Firebase) | |
 | 12. Office lab: Packet Tracer, Windows Server, SNMP | |
 | Then: git push / pull / branches with this project | |
+
+## Deploy to AWS
+
+See [infra/aws/README.md](infra/aws/README.md): Terraform creates the AWS setup, and GitHub Actions deploys every push to `main` (Docker images to ECR, deploy over SSM).

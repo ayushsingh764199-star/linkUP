@@ -1,0 +1,64 @@
+#!/bin/bash
+# Runs once, the first time the EC2 server boots.
+set -euxo pipefail
+
+# 1. Docker + Compose plugin
+dnf install -y docker
+systemctl enable --now docker
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+# 2. 1 GB swap (t3.micro has only 1 GB RAM)
+if [ ! -f /swapfile ]; then
+  fallocate -l 1G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+# 3. App folder: compose file, registry address, secret key
+mkdir -p /opt/linkup
+cat > /opt/linkup/compose.yml <<'COMPOSE'
+${compose}
+COMPOSE
+echo "REGISTRY=${registry}" > /opt/linkup/.env
+if [ ! -f /opt/linkup/linkup.env ]; then
+  echo "SECRET_KEY=$(openssl rand -hex 32)" > /opt/linkup/linkup.env
+  chmod 600 /opt/linkup/linkup.env
+fi
+
+# 4. Deploy script: GitHub Actions runs this through SSM on every push to main.
+cat > /opt/linkup/deploy.sh <<'DEPLOY'
+#!/bin/bash
+set -euo pipefail
+cd /opt/linkup
+source .env
+aws ecr get-login-password --region ${region} | docker login --username AWS --password-stdin "$REGISTRY"
+docker compose pull
+docker compose up -d --remove-orphans
+docker image prune -f
+echo "$(date -u +%FT%TZ) deployed" >> /var/log/linkup-deploys.log
+docker compose ps
+DEPLOY
+chmod +x /opt/linkup/deploy.sh
+
+# 5. Nightly database backup at 03:00 UTC, keep 14 days.
+cat > /etc/cron.daily/linkup-backup <<'BACKUP'
+#!/bin/bash
+mkdir -p /opt/linkup/backups
+VOL=$(docker volume inspect linkup_linkup-data -f '{{.Mountpoint}}' 2>/dev/null) || exit 0
+cp "$VOL/linkup.db" "/opt/linkup/backups/linkup-$(date +%F).db" 2>/dev/null || true
+find /opt/linkup/backups -name 'linkup-*.db' -mtime +14 -delete
+BACKUP
+chmod +x /etc/cron.daily/linkup-backup
+
+# 6. Automatic security updates
+dnf install -y cronie
+systemctl enable --now crond
+echo "0 4 * * 0 root dnf -y upgrade --security" > /etc/cron.d/linkup-security-updates
+
+# 7. Try a first deploy (works once GitHub Actions has pushed images at least once).
+/opt/linkup/deploy.sh || echo "No images yet - push to main to deploy."
