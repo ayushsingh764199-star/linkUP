@@ -278,7 +278,7 @@ class _PlanScreenState extends State<PlanScreen> {
                         ),
                         child: AnimatedDefaultTextStyle(
                           duration: Motion.s.d(300),
-                          style: TextStyle(fontFamily: 'Body', fontWeight: FontWeight.w700, fontSize: 13.5, color: mine == key ? Colors.white : C.ink),
+                          style: TextStyle(fontFamily: 'Body', fontFamilyFallback: const ['Hindi', 'Display'], fontWeight: FontWeight.w700, fontSize: 13.5, color: mine == key ? Colors.white : C.ink),
                           child: Text(tr(label)),
                         ),
                       ),
@@ -420,6 +420,7 @@ class _PlanScreenState extends State<PlanScreen> {
                     duration: Motion.s.d(250),
                     style: TextStyle(
                       fontFamily: 'Body',
+                      fontFamilyFallback: const ['Hindi', 'Display'],
                       fontSize: 15,
                       color: it['done'] == true ? C.muted : C.ink,
                       decoration: it['done'] == true ? TextDecoration.lineThrough : TextDecoration.none,
