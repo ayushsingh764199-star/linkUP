@@ -265,7 +265,7 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
                       controller: _tabs,
                       dividerColor: Colors.transparent,
                       indicatorSize: TabBarIndicatorSize.tab,
-                      indicator: BoxDecoration(color: C.night, borderRadius: BorderRadius.circular(11)),
+                      indicator: BoxDecoration(color: C.dark ? C.edge : C.night, borderRadius: BorderRadius.circular(11)),
                       labelColor: Colors.white,
                       unselectedLabelColor: C.sub,
                       labelStyle: const TextStyle(fontWeight: FontWeight.w700),

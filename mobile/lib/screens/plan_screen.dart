@@ -274,12 +274,11 @@ class _PlanScreenState extends State<PlanScreen> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: mine == key ? (key == 'out' ? C.night : C.blue) : C.cloud,
-                          borderRadius: BorderRadius.circular(99),
-                          boxShadow: mine == key ? [BoxShadow(color: C.blue.withOpacity(.3), blurRadius: 16, offset: const Offset(0, 6))] : null,
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: AnimatedDefaultTextStyle(
                           duration: Motion.s.d(300),
-                          style: TextStyle(fontFamily: 'Body', fontWeight: FontWeight.w700, fontSize: 13.5, color: mine == key ? Colors.white : C.blue),
+                          style: TextStyle(fontFamily: 'Body', fontWeight: FontWeight.w700, fontSize: 13.5, color: mine == key ? Colors.white : C.ink),
                           child: Text(tr(label)),
                         ),
                       ),

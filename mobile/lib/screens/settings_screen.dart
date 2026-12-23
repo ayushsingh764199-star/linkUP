@@ -142,7 +142,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final (key, label) in const [('system', 'Same as phone'), ('light', 'Light'), ('dark', 'Dark')])
-                    ChoiceChip(label: Text(tr(label)), selected: Prefs.mode == key, onSelected: (_) => Prefs.set(theme: key)),
+                    Choice(tr(label), selected: Prefs.mode == key, onTap: () => Prefs.set(theme: key)),
                 ]),
                 const SizedBox(height: 16),
                 Text('${tr('Colour')}${plusOn ? '' : ' · LinkUp+'}', style: TextStyle(color: C.muted, fontWeight: FontWeight.w600)),
@@ -157,7 +157,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             AppCard(
               child: Wrap(spacing: 8, children: [
                 for (final (key, label) in const [('en', 'English'), ('hi', 'हिन्दी')])
-                  ChoiceChip(label: Text(label), selected: Prefs.lang == key, onSelected: (_) => Prefs.set(language: key)),
+                  Choice(label, selected: Prefs.lang == key, onTap: () => Prefs.set(language: key)),
               ]),
             ),
             const Heading('Notifications', padding: EdgeInsets.fromLTRB(8, 24, 8, 8)),

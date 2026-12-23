@@ -42,6 +42,11 @@ flutter:
           weight: 600
         - asset: fonts/InstrumentSans-Bold.ttf
           weight: 700
+    - family: Hindi
+      fonts:
+        - asset: fonts/MuktaHindi-Regular.ttf
+        - asset: fonts/MuktaHindi-Bold.ttf
+          weight: 700
     - family: Display
       fonts:
         - asset: fonts/BricolageGrotesque-Bold.ttf

@@ -178,6 +178,38 @@ class Chip2 extends StatelessWidget {
       );
 }
 
+/// One of several choices ("Light", "Dark", "3 days"). The chosen one is filled.
+class Choice extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget? avatar;
+  const Choice(this.label, {super.key, required this.selected, required this.onTap, this.avatar});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: selected,
+        child: Pressable(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: Motion.s.d(180),
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: EdgeInsets.fromLTRB(avatar == null ? 16 : 8, 10, 16, 10),
+            decoration: BoxDecoration(
+              color: selected ? C.ink : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: selected ? C.ink : C.line, width: 1.5),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (avatar != null) ...[avatar!, const SizedBox(width: 8)],
+              Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: selected ? C.card : C.ink)),
+            ]),
+          ),
+        ),
+      );
+}
+
 /// Big pill button (dark or blue).
 class PillButton extends StatelessWidget {
   final String label;

@@ -109,12 +109,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
               for (final m in widget.members)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    avatar: Avatar(m, size: 24),
-                    label: Text(m['id'] == Session.myId ? 'You' : '${m['name']}'),
-                    selected: _paidBy == m['id'],
-                    onSelected: (_) => setState(() => _paidBy = m['id'] as int),
-                  ),
+                  child: Choice(m['id'] == Session.myId ? 'You' : '${m['name']}', avatar: Avatar(m, size: 24), selected: _paidBy == m['id'], onTap: () => setState(() => _paidBy = m['id'] as int)),
                 ),
             ]),
           ),

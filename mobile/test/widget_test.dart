@@ -88,6 +88,8 @@ void main() {
           expect(contrast(text, back), greaterThan(4.5), reason: '$mode $text on $back');
         }
       }
+      expect(contrast(C.card, C.ink), greaterThan(4.5)); // chosen option
+      expect(contrast(Colors.white, C.edge), mode == 'dark' ? greaterThan(4.5) : anything); // chosen tab
       expect(contrast(Colors.white, C.night), greaterThan(4.5));
       expect(contrast(C.green, C.greenBg), greaterThan(4.5));
       expect(contrast(C.err, C.errBg), greaterThan(4.5));

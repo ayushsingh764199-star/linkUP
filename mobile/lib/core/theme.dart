@@ -75,7 +75,7 @@ ThemeData linkupTheme() {
   final base = ThemeData(
     useMaterial3: true,
     fontFamily: 'Body',
-    fontFamilyFallback: const ['Display'], // has the ₹ sign
+    fontFamilyFallback: const ['Hindi', 'Display'], // Display has the ₹ sign
     brightness: C.dark ? Brightness.dark : Brightness.light,
     colorScheme: ColorScheme.fromSeed(
       seedColor: C.blue,
@@ -100,15 +100,6 @@ ThemeData linkupTheme() {
         foregroundColor: C.blue,
         textStyle: const TextStyle(fontFamily: 'Body', fontWeight: FontWeight.w700, fontSize: 14),
       ),
-    ),
-    chipTheme: ChipThemeData(
-      backgroundColor: C.card,
-      selectedColor: C.night,
-      checkmarkColor: Colors.white,
-      side: BorderSide(color: C.line),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      labelStyle: WidgetStateTextStyle.resolveWith((s) => TextStyle(
-          fontFamily: 'Body', fontWeight: FontWeight.w600, fontSize: 14, color: s.contains(WidgetState.selected) ? Colors.white : C.ink)),
     ),
     listTileTheme: ListTileThemeData(iconColor: C.ink, titleTextStyle: TextStyle(fontFamily: 'Body', fontSize: 15.5, fontWeight: FontWeight.w500, color: C.ink)),
     appBarTheme: AppBarTheme(backgroundColor: C.bg, foregroundColor: C.ink, surfaceTintColor: Colors.transparent),

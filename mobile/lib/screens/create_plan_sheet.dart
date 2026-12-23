@@ -203,14 +203,10 @@ class _CreatePlanState extends State<_CreatePlan> {
               icon: const Icon(Icons.add_rounded),
               label: Text(tr('Add option')),
             ),
-          Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
             Text(tr('Voting closes:'), style: TextStyle(color: C.muted)),
             for (final (h, label) in const [(1, '1h'), (3, '3h'), (24, '1 day'), (72, '3 days'), (0, 'never')])
-              ChoiceChip(
-                label: Text(label),
-                selected: _closeHours == h,
-                onSelected: (_) => setState(() => _closeHours = h),
-              ),
+              Choice(label, selected: _closeHours == h, onTap: () => setState(() => _closeHours = h)),
           ]),
           const Heading("Who's bringing what", padding: EdgeInsets.fromLTRB(2, 20, 2, 8)),
           for (final (i, c) in _items.indexed)
