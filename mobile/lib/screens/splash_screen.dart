@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/extras.dart';
@@ -13,24 +12,16 @@ class SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Aurora(
-        child: Center(
+      body: LinkField(
+        color: C.blue,
+        line: Colors.white.withOpacity(.10),
+        child: const Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const LinkUpLogo(size: 120),
-            const SizedBox(height: 20),
+            LinkUpLogo(size: 120, tile: false, light: true),
+            SizedBox(height: 14),
             FadeSlideIn(
-              delay: const Duration(milliseconds: 350),
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: 'link'),
-                  TextSpan(text: 'up', style: TextStyle(color: C.blue)),
-                ]),
-                style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1.5),
-              ),
-            ),
-            FadeSlideIn(
-              delay: Duration(milliseconds: 550),
-              child: Text(tr('plan it. split it. dump it.'), style: TextStyle(color: C.sub, fontWeight: FontWeight.w600)),
+              delay: Duration(milliseconds: 350),
+              child: Text('linkup', style: TextStyle(fontFamily: 'Display', color: Colors.white, fontSize: 46, fontWeight: FontWeight.w800, letterSpacing: -1.6)),
             ),
           ]),
         ),

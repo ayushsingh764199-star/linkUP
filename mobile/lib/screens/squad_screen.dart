@@ -79,15 +79,15 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
               Container(
                 margin: const EdgeInsets.only(bottom: 14),
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
                 child: QrImageView(data: link, size: 170),
               ),
             PopIn(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 16),
-                decoration: BoxDecoration(color: C.cloud, borderRadius: BorderRadius.circular(22)),
+                decoration: BoxDecoration(color: C.cloud, borderRadius: BorderRadius.circular(18)),
                 child: Text(s['invite_code'] as String,
-                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 6, color: C.blue)),
+                    style: TextStyle(fontFamily: 'Display', fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 6, color: C.blue)),
               ),
             ),
             const SizedBox(height: 8),
@@ -260,16 +260,16 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
                   Container(
                     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(99), boxShadow: C.soft(.08)),
+                    decoration: BoxDecoration(color: C.cloud, borderRadius: BorderRadius.circular(14)),
                     child: TabBar(
                       controller: _tabs,
                       dividerColor: Colors.transparent,
                       indicatorSize: TabBarIndicatorSize.tab,
-                      indicator: BoxDecoration(color: C.night, borderRadius: BorderRadius.circular(99)),
+                      indicator: BoxDecoration(color: C.night, borderRadius: BorderRadius.circular(11)),
                       labelColor: Colors.white,
                       unselectedLabelColor: C.sub,
                       labelStyle: const TextStyle(fontWeight: FontWeight.w700),
-                      splashBorderRadius: BorderRadius.circular(99),
+                      splashBorderRadius: BorderRadius.circular(11),
                       tabs: [for (final t in ['Chat', 'Plans', 'Money', if (_fun) 'Fun']) Tab(text: tr(t), height: 40)],
                     ),
                   ),
@@ -406,7 +406,7 @@ class PlanTile extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(26), boxShadow: C.soft(.08)),
+        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: C.line)),
         child: Row(children: [
           Container(
             width: 56,
@@ -416,7 +416,7 @@ class PlanTile extends StatelessWidget {
                 ? Icon(Icons.how_to_vote_rounded, color: C.blue)
                 : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Text(monthShort(t).toUpperCase(), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: C.blue)),
-                    Text('${t.day}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.1)),
+                    Text('${t.day}', style: const TextStyle(fontFamily: 'Display', fontSize: 22, fontWeight: FontWeight.w800, height: 1.1)),
                   ]),
           ),
           const SizedBox(width: 12),

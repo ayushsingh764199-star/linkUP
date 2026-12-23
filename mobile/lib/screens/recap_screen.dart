@@ -83,12 +83,12 @@ class _RecapScreenState extends State<RecapScreen> with SingleTickerProviderStat
                       const LinkUpLogo(size: 70),
                       const SizedBox(height: 24),
                       FadeSlideIn(
-                        child: Text('${widget.plan['title']}', style: const TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w800, height: 1.1)),
+                        child: Text('${widget.plan['title']}', style: const TextStyle(color: Colors.white, fontFamily: 'Display', fontSize: 38, fontWeight: FontWeight.w800, height: 1.1)),
                       ),
                       const SizedBox(height: 18),
                       FadeSlideIn(
                         delay: Motion.s.d(150),
-                        child: Text('${widget.items.length} photos & videos', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+                        child: Text('${widget.items.length} photos & videos', style: const TextStyle(color: Colors.white, fontFamily: 'Display', fontSize: 22, fontWeight: FontWeight.w700)),
                       ),
                       FadeSlideIn(
                         delay: Motion.s.d(300),

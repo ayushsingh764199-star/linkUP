@@ -107,7 +107,7 @@ class RoundButton extends StatelessWidget {
           Container(
             width: size,
             height: size,
-            decoration: BoxDecoration(color: dark ? C.night : C.card, shape: BoxShape.circle, boxShadow: dark ? C.deep() : C.soft(.12)),
+            decoration: BoxDecoration(color: dark ? C.night : C.card, borderRadius: BorderRadius.circular(14), border: dark ? null : Border.all(color: C.line)),
             child: Icon(icon, size: size * .45, color: dark ? Colors.white : C.ink),
           ),
           if (badge != null) Positioned(right: -4, top: -4, child: badge!),
@@ -148,13 +148,13 @@ class AppCard extends StatelessWidget {
   final Color? color;
   final double radius;
   const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.margin = EdgeInsets.zero,
-      this.color, this.radius = 28});
+      this.color, this.radius = 18});
 
   @override
   Widget build(BuildContext context) => Container(
         margin: margin,
         padding: padding,
-        decoration: BoxDecoration(color: color ?? C.card, borderRadius: BorderRadius.circular(radius), boxShadow: C.soft()),
+        decoration: BoxDecoration(color: color ?? C.card, borderRadius: BorderRadius.circular(radius), border: Border.all(color: C.line)),
         child: Material(type: MaterialType.transparency, child: child), // so tap ripples show on top of the card
       );
 }
@@ -169,11 +169,11 @@ class Chip2 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(color: bg ?? C.cloud, borderRadius: BorderRadius.circular(99)),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: bg ?? C.cloud, borderRadius: BorderRadius.circular(9)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) ...[Icon(icon, size: 14, color: fg ?? C.blue), const SizedBox(width: 5)],
-          Text(text, style: TextStyle(color: fg ?? C.blue, fontSize: 12, fontWeight: FontWeight.w700)),
+          if (icon != null) ...[Icon(icon, size: 14, color: fg ?? C.sub), const SizedBox(width: 5)],
+          Text(text, style: TextStyle(color: fg ?? C.sub, fontSize: 12, fontWeight: FontWeight.w700)),
         ]),
       );
 }
@@ -199,9 +199,7 @@ class PillButton extends StatelessWidget {
         child: Container(
           height: 54,
           padding: const EdgeInsets.symmetric(horizontal: 22),
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99), boxShadow: [
-            BoxShadow(color: bg.withOpacity(.32), blurRadius: 22, offset: const Offset(0, 10)),
-          ]),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
           alignment: Alignment.center,
           child: AnimatedSwitcher(
             duration: Motion.s.d(200),
@@ -231,7 +229,7 @@ class EmptyState extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const LinkUpLogo(size: 72),
           const SizedBox(height: 18),
-          Text(tr(title), textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(tr(title), textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'Display', fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -.5)),
           const SizedBox(height: 6),
           Text(tr(body), textAlign: TextAlign.center, style: TextStyle(color: C.muted, height: 1.45)),
           if (action != null) ...[const SizedBox(height: 18), action!],
@@ -244,8 +242,9 @@ class EmptyState extends StatelessWidget {
 class LinkUpLogo extends StatefulWidget {
   final double size;
   final bool animate;
-  final bool tile; // blue rounded square behind it
-  const LinkUpLogo({super.key, this.size = 96, this.animate = true, this.tile = true});
+  final bool tile; // coloured rounded square behind it
+  final bool light; // white links, for use on colour
+  const LinkUpLogo({super.key, this.size = 96, this.animate = true, this.tile = true, this.light = false});
 
   @override
   State<LinkUpLogo> createState() => _LinkUpLogoState();
@@ -275,15 +274,15 @@ class _LinkUpLogoState extends State<LinkUpLogo> with SingleTickerProviderStateM
         animation: _c,
         builder: (_, __) => CustomPaint(
           size: Size.square(widget.size),
-          painter: _LogoPainter(Motion.s.springy ? Curves.elasticOut.transform(_c.value) : Curves.easeOut.transform(_c.value), widget.tile),
+          painter: _LogoPainter(Motion.s.springy ? Curves.elasticOut.transform(_c.value) : Curves.easeOut.transform(_c.value), widget.tile, widget.light),
         ),
       );
 }
 
 class _LogoPainter extends CustomPainter {
   final double t;
-  final bool tile;
-  _LogoPainter(this.t, this.tile);
+  final bool tile, light;
+  _LogoPainter(this.t, this.tile, this.light);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -294,11 +293,11 @@ class _LogoPainter extends CustomPainter {
     }
     final gap = (1 - t) * 14; // links start apart, then lock together
     final ringA = Paint()
-      ..color = tile ? Colors.white : C.blue
+      ..color = tile || light ? Colors.white : C.blue
       ..style = PaintingStyle.stroke
       ..strokeWidth = 11;
     final ringB = Paint()
-      ..color = tile ? C.sky : C.ink
+      ..color = tile || light ? C.lime : C.ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = 11;
     canvas.save();
@@ -311,7 +310,7 @@ class _LogoPainter extends CustomPainter {
     canvas.rotate((1 - t) * 0.14);
     canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(52, 40, 58, 52), const Radius.circular(26)), ringB);
     canvas.restore();
-    canvas.drawCircle(const Offset(66, 66), 6 * t.clamp(0.0, 1.0), Paint()..color = tile ? Colors.white : C.blue);
+    canvas.drawCircle(const Offset(66, 66), 6 * t.clamp(0.0, 1.0), Paint()..color = tile || light ? Colors.white : C.blue);
   }
 
   @override
@@ -357,7 +356,7 @@ class Heading extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: padding,
         child: Row(children: [
-          Expanded(child: Text(tr(text), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+          Expanded(child: Text(tr(text), style: const TextStyle(fontFamily: 'Display', fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.4))),
           if (trailing != null) trailing!,
         ]),
       );
@@ -368,7 +367,7 @@ Future<bool> confirm(BuildContext context, String title, String body, {String ye
   final r = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       title: Text(tr(title), style: const TextStyle(fontWeight: FontWeight.w800)),
       content: Text(tr(body)),
       actions: [
@@ -391,7 +390,7 @@ Future<String?> askText(BuildContext context, String title,
   final r = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       title: Text(tr(title), style: const TextStyle(fontWeight: FontWeight.w800)),
       content: TextField(
         controller: ctrl,

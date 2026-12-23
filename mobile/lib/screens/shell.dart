@@ -105,7 +105,6 @@ class _ShellState extends State<Shell> {
               ('plan', Icons.event_available_rounded, 'New plan', 'Poll, RSVP, checklist'),
               ('squad', Icons.group_add_rounded, 'New squad', 'Start a friend group'),
               ('join', Icons.key_rounded, 'Join a squad', 'Got a code from a friend?'),
-              if (Session.feature('discover')) ('places', Icons.explore_rounded, 'Find places', 'Cafés, movies, parks and more'),
             ].indexed)
               FadeSlideIn(
                 delay: Motion.s.stagger(i, 45),
@@ -115,12 +114,12 @@ class _ShellState extends State<Shell> {
                   child: Container(
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: C.tint, borderRadius: BorderRadius.circular(22)),
+                    decoration: BoxDecoration(color: C.tint, borderRadius: BorderRadius.circular(18)),
                     child: Row(children: [
                       Container(
                         width: 46,
                         height: 46,
-                        decoration: BoxDecoration(color: i == 0 ? C.blue : C.night, borderRadius: BorderRadius.circular(16)),
+                        decoration: BoxDecoration(color: C.night, borderRadius: BorderRadius.circular(16)),
                         child: Icon(item.$2, color: Colors.white),
                       ),
                       const SizedBox(width: 14),
@@ -145,8 +144,6 @@ class _ShellState extends State<Shell> {
       case 'post':
         _setTab(1);
         _home.currentState?.newPost();
-      case 'places':
-        await push(context, const DiscoverScreen());
       case 'plan':
         await showCreatePlanSheet(context);
         _home.currentState?.refresh();
@@ -182,7 +179,8 @@ class _ShellState extends State<Shell> {
           child: FadeSlideIn(
             from: const Offset(0, 60),
             delay: Motion.s.d(250),
-            child: FloatingNav(index: _tab, onTab: _setTab, onPlus: _plus, plusOpen: _plusOpen, squadsBadge: _unreadChats),
+            child: FloatingNav(index: _tab, onTab: _setTab, onPlus: _plus,
+                onExplore: Session.feature('discover') ? () => push(context, const DiscoverScreen()) : null, plusOpen: _plusOpen, squadsBadge: _unreadChats),
           ),
         ),
         Positioned(
@@ -217,7 +215,7 @@ class _ShellState extends State<Shell> {
                   },
                   child: Container(
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: C.night, borderRadius: BorderRadius.circular(24), boxShadow: C.deep(.35)),
+                    decoration: BoxDecoration(color: C.night, borderRadius: BorderRadius.circular(18), boxShadow: C.deep(.35)),
                     child: Row(children: [
                       const LinkUpLogo(size: 36, animate: false),
                       const SizedBox(width: 12),

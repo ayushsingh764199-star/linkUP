@@ -143,7 +143,7 @@ class _MoneyViewState extends State<MoneyView> with AutomaticKeepAliveClientMixi
             child: _FlipIn(
               child: Container(
                 padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(color: C.night, borderRadius: BorderRadius.circular(30)),
+                decoration: BoxDecoration(color: C.night, borderRadius: BorderRadius.circular(18)),
                 child: Stack(children: [
                   const Positioned(right: -30, top: -34, child: Opacity(opacity: .16, child: LinkUpLogo(size: 150, tile: false, animate: false))),
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -153,7 +153,7 @@ class _MoneyViewState extends State<MoneyView> with AutomaticKeepAliveClientMixi
                     CountUp(
                       value: myNet.abs(),
                       format: (v) => rupees(v.round()),
-                      style: TextStyle(color: myNet < 0 ? C.spark : Colors.white, fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: -1.5),
+                      style: TextStyle(color: myNet < 0 ? C.spark : Colors.white, fontFamily: 'Display', fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: -1.5),
                     ),
                     const SizedBox(height: 14),
                     Row(children: [
@@ -344,7 +344,7 @@ class MoneyScreen extends StatelessWidget {
                 child: Row(children: [
                   RoundButton(Icons.arrow_back_rounded, tooltip: 'Back', onTap: () => Navigator.pop(context)),
                   const SizedBox(width: 12),
-                  Text(planId == null ? 'Money' : 'Split costs', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                  Text(planId == null ? 'Money' : 'Split costs', style: const TextStyle(fontFamily: 'Display', fontSize: 22, fontWeight: FontWeight.w800)),
                 ]),
               ),
               Expanded(child: MoneyView(squadId: squadId, planId: planId)),

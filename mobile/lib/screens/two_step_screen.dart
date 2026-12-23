@@ -70,7 +70,7 @@ class _TwoStepScreenState extends State<TwoStepScreen> {
       appBar: AppBar(title: Text(tr('Two-step login'), style: const TextStyle(fontWeight: FontWeight.w800))),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         if (recovery != null) ...[
-          const Text('Two-step login is on ✓', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          const Text('Two-step login is on ✓', style: TextStyle(fontFamily: 'Display', fontSize: 22, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           const Text('Save these recovery codes somewhere safe. If you lose your phone, each one lets you log in once. '
               "You won't see them again.", style: TextStyle(height: 1.5)),
@@ -91,7 +91,7 @@ class _TwoStepScreenState extends State<TwoStepScreen> {
           Center(
             child: Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
               child: QrImageView(data: '${setup['uri']}', size: 200),
             ),
           ),

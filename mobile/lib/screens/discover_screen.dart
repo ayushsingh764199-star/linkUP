@@ -108,7 +108,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   Row(children: [
                     RoundButton(Icons.arrow_back_rounded, tooltip: 'Back', onTap: () => Navigator.pop(context)),
                     const SizedBox(width: 12),
-                    Expanded(child: Text(tr('Find places'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800))),
+                    Expanded(child: Text(tr('Find places'), style: const TextStyle(fontFamily: 'Display', fontSize: 24, fontWeight: FontWeight.w800))),
                   ]),
                   const SizedBox(height: 14),
                   TextField(
@@ -213,7 +213,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   width: 230,
                   margin: const EdgeInsets.only(right: 10),
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: C.sparkBg, borderRadius: BorderRadius.circular(24)),
+                  decoration: BoxDecoration(color: C.sparkBg, borderRadius: BorderRadius.circular(18)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('🎁 ${d['title']}', maxLines: 1, overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontWeight: FontWeight.w800, color: C.sparkInk)),

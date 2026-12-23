@@ -6,6 +6,7 @@ import '../core/session.dart';
 import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
+import '../motion/extras.dart';
 import '../motion/motion.dart';
 import '../widgets/common.dart';
 import '../widgets/report.dart';
@@ -108,16 +109,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             right: 0,
             top: Motion.s.parallax ? _offset * .5 : 0,
             height: 160,
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [C.sky, C.wash, C.cloud]),
-              ),
-              child: const Align(
-                alignment: Alignment(1.3, -.2),
-                child: Opacity(opacity: .35, child: LinkUpLogo(size: 170, tile: false, animate: false)),
-              ),
-            ),
+            child: LinkField(color: C.blue, line: Colors.white.withOpacity(.16)),
           ),
           SafeArea(
             child: Padding(
@@ -149,7 +141,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: PopIn(
               child: Container(
                 padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(36), boxShadow: C.soft(.22)),
+                decoration: BoxDecoration(color: C.bg, borderRadius: BorderRadius.circular(36)),
                 child: Avatar(p, size: 92, radius: .36),
               ),
             ),
@@ -161,7 +153,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(p['name'] as String, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+            Text(p['name'] as String, style: const TextStyle(fontFamily: 'Display', fontSize: 24, fontWeight: FontWeight.w800)),
             Row(children: [
               Text('@${p['username']}', style: TextStyle(color: C.muted, fontWeight: FontWeight.w600)),
               if (p['follows_you'] == true) ...[const SizedBox(width: 8), Chip2(tr('follows you'))],
@@ -178,7 +170,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Container(
           margin: const EdgeInsets.fromLTRB(20, 16, 20, 0),
           padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(color: C.tint, borderRadius: BorderRadius.circular(22)),
+          decoration: BoxDecoration(border: Border.symmetric(horizontal: BorderSide(color: C.line))),
           child: Row(children: [
             _stat('posts', p['posts'] as int),
             _stat('followers', p['followers'] as int,

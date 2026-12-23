@@ -91,7 +91,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .85,
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 30), children: [
-          Text(tr('Add expense'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+          Text(tr('Add expense'), style: TextStyle(fontFamily: 'Display', fontSize: 24, fontWeight: FontWeight.w800)),
           const SizedBox(height: 14),
           TextField(controller: _desc, maxLength: 100, decoration: InputDecoration(labelText: tr('What was it?'), hintText: tr('Dinner at the shack'), counterText: '')),
           const SizedBox(height: 10),
@@ -99,7 +99,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             onChanged: (_) => setState(() {}),
-            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontFamily: 'Display', fontSize: 28, fontWeight: FontWeight.w800),
             decoration: const InputDecoration(prefixText: '₹ ', hintText: '0'),
           ),
           const Heading('Paid by', padding: EdgeInsets.fromLTRB(2, 18, 2, 8)),

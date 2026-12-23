@@ -559,3 +559,11 @@ def test_production_refuses_weak_key():
     assert r.returncode != 0 and "SECRET_KEY" in r.stderr
     env["SECRET_KEY"] = "k" * 40
     assert subprocess.run([sys.executable, "-c", "import app.config"], env=env).returncode == 0
+
+
+def test_plans_are_listed_soonest_first(people):
+    (aarav,) = people("aarav")
+    s = squad_of(aarav)
+    old, later, soon, older = (plan_at(s["id"], aarav, utcnow() + timedelta(days=n)) for n in (-2, 9, 1, -30))
+    undated = aarav.post(f"/squads/{s['id']}/plans", json={"title": "Someday"}).json()["id"]
+    assert [p["id"] for p in aarav.get(f"/squads/{s['id']}/plans").json()] == [soon, later, undated, old, older]

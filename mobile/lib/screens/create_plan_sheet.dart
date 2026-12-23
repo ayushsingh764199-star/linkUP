@@ -130,7 +130,7 @@ class _CreatePlanState extends State<_CreatePlan> {
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .88,
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 30), children: [
-          Text(tr('New plan'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+          Text(tr('New plan'), style: TextStyle(fontFamily: 'Display', fontSize: 24, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           SizedBox(
             height: 44,
@@ -154,7 +154,7 @@ class _CreatePlanState extends State<_CreatePlan> {
             onTap: _pickTime,
             child: Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: C.field, borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: C.field, borderRadius: BorderRadius.circular(16)),
               child: Row(children: [
                 Icon(Icons.schedule_rounded, color: C.muted),
                 const SizedBox(width: 12),

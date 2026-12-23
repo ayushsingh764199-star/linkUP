@@ -112,10 +112,9 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     final author = Map<String, dynamic>.from(p['author'] as Map);
     final media = (p['media'] as List).cast<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
-    return AppCard(
-      margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      radius: 30,
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: C.line))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Pressable(
@@ -140,6 +139,7 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
             key: _burst,
             style: BurstStyle.hearts,
             child: Stack(alignment: Alignment.center, children: [
+              const SizedBox(width: double.infinity),
               _Fan(media: media, fan: _fan, heroPrefix: 'post${p['id']}'),
               BigHeart(key: _heart),
             ]),
@@ -232,7 +232,7 @@ class _Fan extends StatelessWidget {
   final String heroPrefix;
   const _Fan({required this.media, required this.fan, required this.heroPrefix});
 
-  Widget _tile(Map<String, dynamic> m, {double radius = 26, bool hero = false, int i = 0}) {
+  Widget _tile(Map<String, dynamic> m, {double radius = 15, bool hero = false, int i = 0}) {
     Widget img = Stack(fit: StackFit.expand, children: [
       NetImage(m['thumb'] as String?),
       if (m['kind'] == 'video')
@@ -245,10 +245,11 @@ class _Fan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (media.length == 1) {
-      return AspectRatio(aspectRatio: 1, child: _tile(media.first, hero: true));
+      return AspectRatio(aspectRatio: 4 / 5, child: _tile(media.first, hero: true, radius: 18));
     }
     return SizedBox(
-      height: 240,
+      height: 330,
+      width: double.infinity,
       child: AnimatedBuilder(
         animation: fan,
         builder: (_, __) {
@@ -256,24 +257,24 @@ class _Fan extends StatelessWidget {
           return Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
             if (media.length > 2)
               Transform.translate(
-                offset: Offset(22 * t, 6),
-                child: Transform.rotate(angle: .14 * t, child: _shadowed(SizedBox(width: 200, height: 200, child: _tile(media[2])))),
+                offset: Offset(46 * t, 8),
+                child: Transform.rotate(angle: .13 * t, child: _shadowed(SizedBox(width: 230, height: 280, child: _tile(media[2])))),
               ),
             Transform.translate(
-              offset: Offset(-22 * t, 6),
-              child: Transform.rotate(angle: -.16 * t, child: _shadowed(SizedBox(width: 200, height: 200, child: _tile(media[1])))),
+              offset: Offset(-46 * t, 8),
+              child: Transform.rotate(angle: -.14 * t, child: _shadowed(SizedBox(width: 230, height: 280, child: _tile(media[1])))),
             ),
             _shadowed(Container(
-              width: 228,
-              height: 228,
+              width: 256,
+              height: 312,
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(30)),
+              decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(18)),
               child: _tile(media.first, hero: true),
             )),
             Positioned(
-              right: 8,
-              bottom: 8,
-              child: Chip2('${media.length} 📸', bg: C.night, fg: Colors.white),
+              right: 0,
+              bottom: 0,
+              child: Chip2('${media.length}', icon: Icons.collections_rounded, bg: C.night, fg: Colors.white),
             ),
           ]);
         },
@@ -282,8 +283,8 @@ class _Fan extends StatelessWidget {
   }
 
   Widget _shadowed(Widget child) => DecoratedBox(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), boxShadow: [
-          BoxShadow(color: C.night.withOpacity(.16), blurRadius: 24, offset: const Offset(0, 12)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(.16), blurRadius: 24, offset: const Offset(0, 12)),
         ]),
         child: child,
       );

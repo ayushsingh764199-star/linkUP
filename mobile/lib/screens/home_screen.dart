@@ -191,11 +191,11 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _topBar() => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Row(children: [
           RoundButton(Icons.menu_rounded, tooltip: 'Menu', onTap: _menu),
           const SizedBox(width: 12),
-          Expanded(child: Text(tr('Home'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
+          const Expanded(child: Text('linkup', style: TextStyle(fontFamily: 'Display', fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -1))),
           ValueListenableBuilder<int>(
             valueListenable: Live.unread,
             builder: (_, n, __) => Pressable(
@@ -203,7 +203,7 @@ class HomeScreenState extends State<HomeScreen> {
               child: Container(
                 height: 44,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(99), boxShadow: C.soft(.12)),
+                decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: C.line)),
                 child: Row(children: [
                   Icon(n > 0 ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 20),
                   const SizedBox(width: 6),
@@ -233,7 +233,7 @@ class HomeScreenState extends State<HomeScreen> {
       height: 132,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
         itemCount: authors.length + 1,
         separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (_, i) {
@@ -247,7 +247,7 @@ class HomeScreenState extends State<HomeScreen> {
                     Stack(clipBehavior: Clip.none, children: [
                       Container(
                         padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(20), boxShadow: C.soft(.14)),
+                        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(16), boxShadow: C.soft(.14)),
                         child: ValueListenableBuilder(valueListenable: Session.me, builder: (_, m, __) => Avatar(m, size: 46, radius: .34)),
                       ),
                       Positioned(
@@ -318,7 +318,7 @@ class HomeScreenState extends State<HomeScreen> {
                 child: Container(
                   width: 250,
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(26), boxShadow: C.soft()),
+                  decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: C.line)),
                   child: Row(children: [
                     Container(
                       width: 54,
@@ -328,7 +328,7 @@ class HomeScreenState extends State<HomeScreen> {
                           ? Center(child: Text(squad['emoji'] as String, style: const TextStyle(fontSize: 24)))
                           : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                               Text(weekday(t).toUpperCase(), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: C.blue)),
-                              Text('${t.day}', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.1)),
+                              Text('${t.day}', style: const TextStyle(fontFamily: 'Display', fontSize: 21, fontWeight: FontWeight.w800, height: 1.1)),
                             ]),
                     ),
                     const SizedBox(width: 12),

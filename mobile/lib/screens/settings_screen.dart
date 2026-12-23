@@ -214,11 +214,11 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: const LinearGradient(colors: [Color(0xFF1C6CDB), Color(0xFF5A35C9)]),
+        borderRadius: BorderRadius.circular(18),
+        color: C.blue,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('LinkUp+', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+        const Text('LinkUp+', style: TextStyle(color: Colors.white, fontFamily: 'Display', fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
         const Text('App colours, expense reports for Excel, and squads of up to 200 people.', style: TextStyle(color: Colors.white, height: 1.4)),
         const SizedBox(height: 12),

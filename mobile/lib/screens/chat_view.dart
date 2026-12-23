@@ -357,7 +357,7 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
         child: Container(
           margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
           padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(30), boxShadow: C.soft(.16)),
+          decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(18), boxShadow: C.soft(.16)),
           child: Row(children: [
             Pressable(
               onTap: _sendPhoto,

@@ -1,5 +1,5 @@
 """Plans: polls (with deadline + auto-winner), RSVP, who's-bringing-what checklist."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -119,8 +119,13 @@ def create_plan(squad_id: int, body: PlanIn, me: User = Depends(current_user), d
 @router.get("/squads/{squad_id}/plans")
 def list_plans(squad_id: int, me: User = Depends(current_user), db: Session = Depends(get_db)):
     require_member(db, squad_id, me)
-    rows = db.scalars(select(Plan).where(Plan.squad_id == squad_id).order_by(Plan.id.desc()))
-    return [plan_json(db, p, me) for p in rows]
+    rows = list(db.scalars(select(Plan).where(Plan.squad_id == squad_id).order_by(Plan.id.desc())))
+    # Coming up first (soonest on top), then plans without a date yet, then past ones (newest first).
+    recent = utcnow() - timedelta(hours=6)  # a plan stays on top while it's happening
+    coming = sorted((p for p in rows if p.starts_at and p.starts_at >= recent), key=lambda p: p.starts_at)
+    undated = [p for p in rows if not p.starts_at]
+    past = sorted((p for p in rows if p.starts_at and p.starts_at < recent), key=lambda p: p.starts_at, reverse=True)
+    return [plan_json(db, p, me) for p in coming + undated + past]
 
 
 @router.get("/plans/upcoming")

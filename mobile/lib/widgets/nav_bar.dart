@@ -6,126 +6,110 @@ import '../motion/effects.dart';
 import '../motion/extras.dart';
 import '../motion/motion.dart';
 
-/// The floating dark navigation from the design:
-///   (chat)   [ (home) Home ](+)   (profile)
-/// The selected tab stretches into a pill with its label; the + spins into × while its menu is open.
+/// The bottom bar: one solid piece with the create button in the middle.
+/// A small lime dash slides under the tab you're on.
 class FloatingNav extends StatelessWidget {
   final int index; // 0 squads, 1 home, 2 profile
   final ValueChanged<int> onTab;
   final VoidCallback onPlus;
+  final VoidCallback? onExplore; // null = feature is switched off
   final bool plusOpen;
   final int squadsBadge;
-  const FloatingNav({super.key, required this.index, required this.onTab, required this.onPlus, this.plusOpen = false, this.squadsBadge = 0});
+  const FloatingNav({super.key, required this.index, required this.onTab, required this.onPlus, this.onExplore, this.plusOpen = false, this.squadsBadge = 0});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        _Tab(icon: Icons.chat_bubble_outline_rounded, label: 'Squads', selected: index == 0, onTap: () => onTab(0), badge: squadsBadge),
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          _Tab(icon: Icons.home_rounded, label: 'Home', selected: index == 1, onTap: () => onTab(1)),
-          Transform.translate(
-            offset: const Offset(-12, 0),
-            child: Semantics(
-              button: true,
-              label: 'Create',
-              child: Pressable(
-                onTap: onPlus,
-                child: Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color: C.blue,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: C.card, width: 4),
-                    boxShadow: [BoxShadow(color: C.blue.withOpacity(.4), blurRadius: 24, offset: const Offset(0, 10))],
-                  ),
-                  child: AnimatedRotation(
-                    turns: plusOpen ? .125 : 0,
-                    duration: Motion.s.d(380),
-                    curve: Motion.s.springy ? Curves.easeOutBack : Curves.easeOut,
-                    child: const Icon(Icons.add_rounded, color: Colors.white, size: 30),
+    final slots = onExplore == null ? 4 : 5;
+    final at = switch (index) { 1 => 0, 0 => 1, _ => slots - 1 };
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: DecoratedBox(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), boxShadow: C.deep()),
+          child: Glass(
+            radius: 20,
+            color: C.night,
+            child: SizedBox(
+              height: 66,
+              child: Stack(children: [
+                AnimatedAlign(
+                  duration: Motion.s.d(320),
+                  curve: Motion.s.springy ? Curves.easeOutBack : Curves.easeOut,
+                  alignment: Alignment(-1 + 2 * at / (slots - 1), 1),
+                  child: FractionallySizedBox(
+                    widthFactor: 1 / slots,
+                    child: Center(
+                      heightFactor: 1,
+                      child: Container(
+                        width: 20,
+                        height: 3,
+                        margin: const EdgeInsets.only(bottom: 7),
+                        decoration: BoxDecoration(color: C.lime, borderRadius: BorderRadius.circular(2)),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                Row(children: [
+                  _tab(Icons.home_outlined, Icons.home_rounded, 'Home', index == 1, () => onTab(1)),
+                  _tab(Icons.forum_outlined, Icons.forum_rounded, 'Squads', index == 0, () => onTab(0), badge: squadsBadge > 0),
+                  Expanded(child: Center(child: _plus())),
+                  if (onExplore != null) _tab(Icons.explore_outlined, Icons.explore, 'Explore', false, onExplore!),
+                  _tab(Icons.person_outline_rounded, Icons.person_rounded, 'Me', index == 2, () => onTab(2)),
+                ]),
+              ]),
             ),
           ),
-        ]),
-        _Tab(icon: Icons.person_outline_rounded, label: 'Me', selected: index == 2, onTap: () => onTab(2)),
-      ],
-    );
-  }
-}
-
-class _Tab extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final int badge;
-  const _Tab({required this.icon, required this.label, required this.selected, required this.onTap, this.badge = 0});
-
-  @override
-  Widget build(BuildContext context) {
-    final d = Motion.s.d(420);
-    final curve = Motion.s.springy ? Curves.easeOutBack : Curves.easeOut;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: Pressable(
-        onTap: onTap,
-        child: Stack(clipBehavior: Clip.none, children: [
-          AnimatedContainer(
-            duration: d,
-            curve: curve,
-            height: 56,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), boxShadow: Motion.s.blur ? null : C.deep()),
-            child: Glass(
-              color: C.night,
-              child: Padding(
-                padding: EdgeInsets.only(left: 8, right: selected ? 22 : 8),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-              AnimatedContainer(
-                duration: d,
-                curve: curve,
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: selected ? Colors.white : Colors.transparent, shape: BoxShape.circle),
-                child: Icon(icon, size: 21, color: selected ? const Color(0xFF0E1726) : Colors.white),
-              ),
-              AnimatedSize(
-                duration: d,
-                curve: curve,
-                child: selected
-                    ? Padding(
-                        padding: const EdgeInsets.only(left: 10),
-                        child: Text(tr(label), style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ]),
-              ),
-            ),
-          ),
-          if (badge > 0) Positioned(right: -2, top: -2, child: _Dot(badge)),
-        ]),
+        ),
       ),
     );
   }
-}
 
-class _Dot extends StatelessWidget {
-  final int n;
-  const _Dot(this.n);
-  @override
-  Widget build(BuildContext context) => PopIn(
-        key: ValueKey(n),
-        child: Container(
-          width: 14,
-          height: 14,
-          decoration: BoxDecoration(color: C.spark, shape: BoxShape.circle, border: Border.all(color: C.card, width: 2)),
+  Widget _plus() => Semantics(
+        button: true,
+        label: 'Create',
+        child: Pressable(
+          onTap: onPlus,
+          child: Container(
+            width: 50,
+            height: 42,
+            decoration: BoxDecoration(color: C.blue, borderRadius: BorderRadius.circular(13)),
+            child: AnimatedRotation(
+              turns: plusOpen ? .125 : 0,
+              duration: Motion.s.d(320),
+              curve: Motion.s.springy ? Curves.easeOutBack : Curves.easeOut,
+              child: const Icon(Icons.add_rounded, color: Colors.white, size: 27),
+            ),
+          ),
+        ),
+      );
+
+  Widget _tab(IconData icon, IconData filled, String label, bool on, VoidCallback onTap, {bool badge = false}) => Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          label: tr(label),
+          excludeSemantics: true,
+          child: Pressable(
+            onTap: onTap,
+            child: Container(
+              color: Colors.transparent, // the whole slot is tappable, not just the icon
+              height: 66,
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Stack(clipBehavior: Clip.none, children: [
+                  Icon(on ? filled : icon, size: 24, color: on ? Colors.white : const Color(0xFFB6BAC5)),
+                  if (badge)
+                    const Positioned(
+                      right: -4,
+                      top: -2,
+                      child: PopIn(child: SizedBox(width: 9, height: 9, child: DecoratedBox(decoration: BoxDecoration(color: C.spark, shape: BoxShape.circle)))),
+                    ),
+                ]),
+                const SizedBox(height: 3),
+                Text(tr(label), maxLines: 1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: on ? Colors.white : const Color(0xFFB6BAC5))),
+              ]),
+            ),
+          ),
         ),
       );
 }

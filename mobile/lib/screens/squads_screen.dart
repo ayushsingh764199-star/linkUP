@@ -78,7 +78,7 @@ class SquadsScreenState extends State<SquadsScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
                 child: Row(children: [
-                  Expanded(child: Text(tr('Squads'), style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1))),
+                  Expanded(child: Text(tr('Squads'), style: TextStyle(fontFamily: 'Display', fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1))),
                   RoundButton(Icons.key_rounded, tooltip: 'Join with code', onTap: () async {
                     await joinSquadDialog(context);
                     refresh();
@@ -141,16 +141,16 @@ class _SquadTile extends StatelessWidget {
         onBack();
       },
       child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(26), boxShadow: C.soft(.08)),
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
         child: Row(children: [
           Stack(clipBehavior: Clip.none, children: [
             Container(
               width: 54,
               height: 54,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: C.cloud, borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: C.accentOf(s['color'] as String? ?? 'blue'), borderRadius: BorderRadius.circular(16)),
               child: Text(s['emoji'] as String, style: const TextStyle(fontSize: 26)),
             ),
             if (online > 0)
@@ -160,7 +160,7 @@ class _SquadTile extends StatelessWidget {
                 child: Container(
                   width: 16,
                   height: 16,
-                  decoration: BoxDecoration(color: const Color(0xFF3ECF8E), shape: BoxShape.circle, border: Border.all(color: C.card, width: 3)),
+                  decoration: BoxDecoration(color: const Color(0xFF3ECF8E), shape: BoxShape.circle, border: Border.all(color: C.bg, width: 3)),
                 ),
               ),
           ]),
@@ -170,7 +170,7 @@ class _SquadTile extends StatelessWidget {
               Row(children: [
                 Expanded(
                   child: Text(s['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                      style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
                 ),
                 if (s['muted'] == true) Icon(Icons.notifications_off_rounded, size: 15, color: C.muted),
                 if (last != null) Text('  ${timeAgo(last['at'])}', style: TextStyle(color: C.muted, fontSize: 12)),

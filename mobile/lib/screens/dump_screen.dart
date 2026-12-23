@@ -150,7 +150,7 @@ class _DumpScreenState extends State<DumpScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(22, 14, 22, 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${widget.plan['title']} dump 📸', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -1)),
+                  Text('${widget.plan['title']} dump 📸', style: const TextStyle(fontFamily: 'Display', fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -1)),
                   const SizedBox(height: 4),
                   Text(
                     _isOffline
@@ -195,7 +195,7 @@ class _DumpScreenState extends State<DumpScreen> {
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
                 childCount: _offline.length,
-                itemBuilder: (_, i) => ClipRRect(borderRadius: BorderRadius.circular(24), child: Image.file(_offline[i], fit: BoxFit.cover)),
+                itemBuilder: (_, i) => ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.file(_offline[i], fit: BoxFit.cover)),
               ),
             )
           else if (items.isEmpty)
@@ -226,7 +226,7 @@ class _DumpScreenState extends State<DumpScreen> {
                         child: Hero(
                           tag: 'dump$_planId-$i',
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(24),
+                            borderRadius: BorderRadius.circular(18),
                             child: Stack(fit: StackFit.expand, children: [
                               NetImage(m['thumb'] as String?),
                               if (m['kind'] == 'video')

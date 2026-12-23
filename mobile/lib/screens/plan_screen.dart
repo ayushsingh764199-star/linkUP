@@ -226,7 +226,7 @@ class _PlanScreenState extends State<PlanScreen> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(6, 6, 6, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(p['title'] as String, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -1, height: 1.1)),
+          Text(p['title'] as String, style: const TextStyle(fontFamily: 'Display', fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -1, height: 1.1)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (t != null) Chip2('${whenLabel(t)} · ${countdown(t)}', icon: Icons.schedule_rounded),
@@ -279,7 +279,7 @@ class _PlanScreenState extends State<PlanScreen> {
                         ),
                         child: AnimatedDefaultTextStyle(
                           duration: Motion.s.d(300),
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: mine == key ? Colors.white : C.blue),
+                          style: TextStyle(fontFamily: 'Body', fontWeight: FontWeight.w700, fontSize: 13.5, color: mine == key ? Colors.white : C.blue),
                           child: Text(tr(label)),
                         ),
                       ),
@@ -420,7 +420,8 @@ class _PlanScreenState extends State<PlanScreen> {
                   child: AnimatedDefaultTextStyle(
                     duration: Motion.s.d(250),
                     style: TextStyle(
-                      fontSize: 14.5,
+                      fontFamily: 'Body',
+                      fontSize: 15,
                       color: it['done'] == true ? C.muted : C.ink,
                       decoration: it['done'] == true ? TextDecoration.lineThrough : TextDecoration.none,
                     ),

@@ -6,23 +6,24 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import 'motion.dart';
 
-/// Slow drifting colour clouds behind a screen. Drawn with soft gradients (no blur), so it's
-/// cheap; on slow phones or with "reduce effects" it stands still.
-class Aurora extends StatefulWidget {
-  final Widget child;
-  final List<Color>? colors;
-  const Aurora({super.key, required this.child, this.colors});
+/// LinkUp's own pattern: huge chain links, cropped by the edges, sliding slowly through each
+/// other. Stands still on slow phones or with "reduce effects".
+class LinkField extends StatefulWidget {
+  final Color color; // background
+  final Color line;
+  final Widget? child;
+  const LinkField({super.key, required this.color, required this.line, this.child});
   @override
-  State<Aurora> createState() => _AuroraState();
+  State<LinkField> createState() => _LinkFieldState();
 }
 
-class _AuroraState extends State<Aurora> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 18));
+class _LinkFieldState extends State<LinkField> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 14));
 
   @override
   void initState() {
     super.initState();
-    if (Motion.s.parallax) _c.repeat();
+    if (Motion.s.parallax) _c.repeat(reverse: true);
   }
 
   @override
@@ -32,42 +33,40 @@ class _AuroraState extends State<Aurora> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        RepaintBoundary(
-          child: CustomPaint(
-            painter: _AuroraPainter(_c, C.bg, widget.colors ?? [C.blue, const Color(0xFF8A6BF0), C.spark], C.dark ? .34 : .22),
-          ),
-        ),
-        widget.child,
-      ]);
+  Widget build(BuildContext context) => ColoredBox(
+        color: widget.color,
+        child: Stack(fit: StackFit.passthrough, children: [
+          Positioned.fill(child: RepaintBoundary(child: ClipRect(child: CustomPaint(painter: _LinksPainter(_c, widget.line))))),
+          if (widget.child != null) widget.child!,
+        ]),
+      );
 }
 
-class _AuroraPainter extends CustomPainter {
+class _LinksPainter extends CustomPainter {
   final Animation<double> t;
-  final Color base;
-  final List<Color> colors;
-  final double strength;
-  _AuroraPainter(this.t, this.base, this.colors, this.strength) : super(repaint: t);
+  final Color color;
+  _LinksPainter(this.t, this.color) : super(repaint: t);
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = base);
-    final r = size.longestSide * .55;
-    for (var i = 0; i < colors.length; i++) {
-      final a = t.value * math.pi * 2 + i * math.pi * 2 / colors.length;
-      final c = Offset(size.width * (.5 + .45 * math.cos(a)), size.height * (.3 + .28 * math.sin(a + i)));
-      canvas.drawCircle(
-        c,
-        r,
-        Paint()
-          ..shader = RadialGradient(colors: [colors[i].withOpacity(strength), colors[i].withOpacity(0)])
-              .createShader(Rect.fromCircle(center: c, radius: r)),
+    final h = size.height * .62, w = h * 1.35, slide = Curves.easeInOut.transform(t.value) * h * .22;
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = h * .17;
+    canvas.translate(size.width * .62, size.height * .4);
+    canvas.rotate(-.42);
+    for (var i = -1; i <= 1; i++) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset(i * (w * .72 - slide), 0), width: w, height: h * (i == 0 ? .8 : 1)), Radius.circular(h)),
+        p,
       );
     }
   }
 
   @override
-  bool shouldRepaint(_AuroraPainter old) => old.base != base || old.strength != strength || old.colors.first != colors.first;
+  bool shouldRepaint(_LinksPainter old) => old.color != color;
 }
 
 /// Frosted glass: blurs what's behind it on fast phones, a solid colour everywhere else.
@@ -82,7 +81,7 @@ class Glass extends StatelessWidget {
     final blur = Motion.s.blur;
     final box = DecoratedBox(
       decoration: BoxDecoration(
-        color: blur ? color.withOpacity(.74) : color,
+        color: blur ? color.withOpacity(.86) : color,
         borderRadius: BorderRadius.circular(radius),
         border: blur ? Border.all(color: Colors.white.withOpacity(.14)) : null,
       ),

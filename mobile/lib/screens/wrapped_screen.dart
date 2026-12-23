@@ -9,6 +9,7 @@ import '../core/api.dart';
 import '../core/format.dart';
 import '../core/lang.dart';
 import '../motion/effects.dart';
+import '../motion/motion.dart';
 import '../widgets/common.dart';
 
 /// Squad Wrapped: the year as swipeable cards. The share button turns the card you're on
@@ -29,12 +30,13 @@ class _WrappedScreenState extends State<WrappedScreen> {
   final _pages = PageController();
   final _shot = GlobalKey();
 
+  // (background, text) for each card: flat, loud blocks of colour.
   static const _colors = [
-    [Color(0xFF5A35C9), Color(0xFFC4305F)],
-    [Color(0xFF1C6CDB), Color(0xFF0B3F8A)],
-    [Color(0xFFB8431A), Color(0xFF8A1F4D)],
-    [Color(0xFF0B7F61), Color(0xFF0B3F5A)],
-    [Color(0xFF0E1726), Color(0xFF3B2A6B)],
+    (Color(0xFF2446E8), Color(0xFFFFFFFF)),
+    (Color(0xFFD5F25C), Color(0xFF111216)),
+    (Color(0xFFFF6A3D), Color(0xFF111216)),
+    (Color(0xFF111216), Color(0xFFD5F25C)),
+    (Color(0xFFFFC2D9), Color(0xFF111216)),
   ];
 
   @override
@@ -117,6 +119,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
     }
     final cards = _cards(w);
     final pictures = (w['pictures'] as List).cast<String>();
+    final (back, ink) = _colors[_page % _colors.length];
     final (emoji, big, small) = cards[_page.clamp(0, cards.length - 1)];
     return Scaffold(
       backgroundColor: Colors.black,
@@ -126,21 +129,21 @@ class _WrappedScreenState extends State<WrappedScreen> {
           key: _shot,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 400),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: _colors[_page % _colors.length]),
-            ),
+            color: back,
             child: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(28, 80, 28, 110),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('$_year', style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 16)),
+                  const Spacer(),
                   PopIn(key: ValueKey('e$_page$_year'), child: Text(emoji, style: const TextStyle(fontSize: 72))),
                   const SizedBox(height: 18),
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(big, style: const TextStyle(color: Colors.white, fontSize: 60, fontWeight: FontWeight.w800, height: 1.05)),
+                    child: Text(big, style: TextStyle(fontFamily: 'Display', color: ink, fontSize: 104, fontWeight: FontWeight.w800, height: .95, letterSpacing: -4)),
                   ),
                   const SizedBox(height: 10),
-                  Text(small, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600, height: 1.35)),
+                  Text(small, style: TextStyle(color: ink, fontSize: 24, fontWeight: FontWeight.w600, height: 1.25, letterSpacing: -.3)),
                   if (_page == 0 && pictures.isNotEmpty) ...[
                     const SizedBox(height: 26),
                     Wrap(spacing: 8, runSpacing: 8, children: [
@@ -149,7 +152,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
                     ]),
                   ],
                   const SizedBox(height: 26),
-                  const Text('LinkUp', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                  Text('linkup', style: TextStyle(fontFamily: 'Display', color: ink, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -.4)),
                 ]),
               ),
             ),
@@ -159,7 +162,16 @@ class _WrappedScreenState extends State<WrappedScreen> {
           controller: _pages,
           itemCount: cards.length,
           onPageChanged: (i) => setState(() => _page = i),
-          itemBuilder: (_, __) => const SizedBox.expand(),
+          itemBuilder: (_, __) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            // Like stories: tap the right side for next, the left side for back.
+            onTapUp: (d) {
+              final next = _page + (d.globalPosition.dx > MediaQuery.sizeOf(context).width * .35 ? 1 : -1);
+              if (next >= 0 && next < cards.length) {
+                _pages.animateToPage(next, duration: Motion.s.d(300), curve: Curves.easeOutCubic);
+              }
+            },
+          ),
         ),
         SafeArea(
           child: Padding(
@@ -176,7 +188,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
                     });
                     _load();
                   },
-                  child: Text('← ${_year - 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  child: Text('← ${_year - 1}', style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
                 ),
                 if (_year < DateTime.now().year)
                   TextButton(
@@ -187,7 +199,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
                       });
                       _load();
                     },
-                    child: Text('${_year + 1} →', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                    child: Text('${_year + 1} →', style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
                   ),
               ]),
               const Spacer(),
@@ -197,7 +209,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
                     width: i == _page ? 22 : 8,
                     height: 8,
                     margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(color: i == _page ? Colors.white : Colors.white38, borderRadius: BorderRadius.circular(4)),
+                    decoration: BoxDecoration(color: i == _page ? ink : ink.withOpacity(.3), borderRadius: BorderRadius.circular(4)),
                   ),
               ]),
               const SizedBox(height: 14),

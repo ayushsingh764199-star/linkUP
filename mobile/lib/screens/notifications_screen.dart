@@ -85,7 +85,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               child: Row(children: [
                 RoundButton(Icons.arrow_back_rounded, tooltip: 'Back', onTap: () => Navigator.pop(context)),
                 const SizedBox(width: 12),
-                Text(tr('Notifications'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                Text(tr('Notifications'), style: TextStyle(fontFamily: 'Display', fontSize: 22, fontWeight: FontWeight.w800)),
               ]),
             ),
             Expanded(
@@ -116,7 +116,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     padding: const EdgeInsets.all(14),
                                     decoration: BoxDecoration(
                                       color: n['read'] == true ? C.card : C.cloud,
-                                      borderRadius: BorderRadius.circular(24),
+                                      borderRadius: BorderRadius.circular(18),
                                       boxShadow: C.soft(.06),
                                     ),
                                     child: Row(children: [

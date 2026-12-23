@@ -12,6 +12,7 @@ import '../motion/motion.dart';
 import '../widgets/common.dart';
 import 'wrapped_screen.dart';
 
+const _onLime = Color(0xFF111216);
 const _ideas = [
   "Who's most likely to be late?",
   "Who's most likely to become famous?",
@@ -184,14 +185,14 @@ class _FunViewState extends State<FunView> with AutomaticKeepAliveClientMixin {
     final n = f['streak'] as int;
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: C.night, borderRadius: BorderRadius.circular(30)),
+      decoration: BoxDecoration(color: C.night, borderRadius: BorderRadius.circular(18)),
       child: Row(children: [
         PopIn(child: Text(n > 0 ? '🔥' : '🌱', style: const TextStyle(fontSize: 46))),
         const SizedBox(width: 16),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text('$n', style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, height: 1)),
+              Text('$n', style: const TextStyle(color: Colors.white, fontFamily: 'Display', fontSize: 56, fontWeight: FontWeight.w800, height: 1)),
               const SizedBox(width: 8),
               Flexible(child: Text(tr('week streak'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700))),
             ]),
@@ -213,19 +214,19 @@ class _FunViewState extends State<FunView> with AutomaticKeepAliveClientMixin {
         child: Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30),
-            gradient: const LinearGradient(colors: [Color(0xFF5A35C9), Color(0xFFC4305F)]),
+            borderRadius: BorderRadius.circular(18),
+            color: C.lime,
           ),
           child: Row(children: [
             const Text('🎁', style: TextStyle(fontSize: 34)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tr('Squad Wrapped'), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
-                Text(tr('Your year together'), style: const TextStyle(color: Colors.white, fontSize: 13)),
+                Text(tr('Squad Wrapped'), style: const TextStyle(color: _onLime, fontSize: 18, fontWeight: FontWeight.w800)),
+                Text(tr('Your year together'), style: const TextStyle(color: _onLime, fontSize: 13)),
               ]),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Colors.white),
+            const Icon(Icons.chevron_right_rounded, color: _onLime),
           ]),
         ),
       );

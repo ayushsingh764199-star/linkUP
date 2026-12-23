@@ -64,7 +64,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             child: Row(children: [
               RoundButton(Icons.close_rounded, tooltip: 'Cancel', onTap: () => Navigator.pop(context)),
               const SizedBox(width: 12),
-              Expanded(child: Text(tr('New post'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+              Expanded(child: Text(tr('New post'), style: TextStyle(fontFamily: 'Display', fontSize: 22, fontWeight: FontWeight.w800))),
               SizedBox(width: 110, child: PillButton('Share', busy: _posting, onTap: _files.isEmpty ? null : _post)),
             ]),
           ),
@@ -83,7 +83,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         onLongPress: _pickVideo,
                         child: Container(
                           width: 150,
-                          decoration: BoxDecoration(color: C.cloud, borderRadius: BorderRadius.circular(26), border: Border.all(color: C.sky, width: 2)),
+                          decoration: BoxDecoration(color: C.cloud, borderRadius: BorderRadius.circular(18), border: Border.all(color: C.sky, width: 2)),
                           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                             Icon(Icons.add_photo_alternate_rounded, color: C.blue, size: 34),
                             SizedBox(height: 6),
@@ -100,7 +100,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       delay: Motion.s.stagger(i, 40),
                       child: Stack(children: [
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(26),
+                          borderRadius: BorderRadius.circular(18),
                           child: SizedBox(
                             width: 150,
                             height: 200,

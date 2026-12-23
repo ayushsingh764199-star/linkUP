@@ -66,24 +66,50 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget build(BuildContext context) {
     final d = Motion.s.d(350);
     return Scaffold(
-      body: Aurora(
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+      body: SingleChildScrollView(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          LinkField(
+            color: C.blue,
+            line: Colors.white.withOpacity(.13),
+            child: SafeArea(
+              bottom: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 468),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 30),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Row(children: [
+                        LinkUpLogo(size: 40, tile: false, light: true),
+                        SizedBox(width: 10),
+                        Text('linkup', style: TextStyle(fontFamily: 'Display', color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -.6)),
+                      ]),
+                      const SizedBox(height: 44),
+                      for (final (i, line) in const ['Plan it.', 'Split it.', 'Dump it.'].indexed)
+                        FadeSlideIn(
+                          delay: Motion.s.stagger(i, 110),
+                          from: const Offset(-24, 0),
+                          child: Text(line,
+                              style: TextStyle(fontFamily: 'Display', color: i == 2 ? C.lime : Colors.white, fontSize: 52, height: .98, fontWeight: FontWeight.w800, letterSpacing: -2)),
+                        ),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const LinkUpLogo(size: 72),
-                  const SizedBox(height: 22),
                   AnimatedSwitcher(
                     duration: d,
-                    child: Text(tr(_signup ? 'Make your account' : 'Welcome back 👋'),
-                        key: ValueKey(_signup), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1)),
+                    child: Text(tr(_signup ? 'Make your account' : 'Log in'),
+                        key: ValueKey(_signup), style: const TextStyle(fontFamily: 'Display', fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -.6)),
                   ),
-                  const SizedBox(height: 6),
-                  Text(tr('plan it. split it. dump it.'), style: TextStyle(color: C.sub, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 16),
                   AnimatedSize(
                     duration: d,
                     curve: Curves.easeOutCubic,
@@ -187,7 +213,7 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
             ),
           ),
-        ),
+        ]),
       ),
     );
   }

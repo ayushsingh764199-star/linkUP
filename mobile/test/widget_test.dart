@@ -184,7 +184,9 @@ void main() {
   testWidgets('effects run and clean up', (t) async {
     final rain = GlobalKey<EmojiRainState>();
     await t.pumpWidget(MaterialApp(
-      home: Aurora(
+      home: LinkField(
+        color: Colors.black,
+        line: Colors.white,
         child: Stack(children: [
           const Center(child: StoryRing(child: SizedBox(width: 60, height: 80))),
           Positioned.fill(child: EmojiRain(key: rain)),
