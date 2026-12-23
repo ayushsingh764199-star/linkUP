@@ -143,6 +143,14 @@ jobs:
           done
           exit 1
 
+      - name: Check our Android code is inside the APK
+        run: |
+          mkdir /tmp/apk && unzip -q build/app/outputs/flutter-apk/app-release.apk -d /tmp/apk
+          cat /tmp/apk/classes*.dex | grep -aq 'linkup/device'
+          PKG=$(grep '^package' $(find android/app/src/main -name MainActivity.kt) | cut -d' ' -f2 | tr . /)
+          cat /tmp/apk/classes*.dex | grep -aq "L$PKG/MainActivity;"
+          echo "phone types inside:"; ls /tmp/apk/lib
+
       - uses: actions/upload-artifact@v4
         with:
           name: linkup-apk

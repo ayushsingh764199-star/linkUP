@@ -132,6 +132,11 @@ sudo docker compose exec api python -m app.make_admin yourusername     # on AWS,
   follows it if it changes, e.g. in battery saver.
 - It picks a tier: **ultra** (120 Hz), **high** (90 Hz), **normal** (60 Hz) or **low**. Low (no blur, confetti or
   parallax) is used only if more than 1 in 4 frames are late for three rounds of 240 frames in a row.
+- The app also looks at memory, battery saver, heat and Data Saver (`core/device.dart`,
+  `android_src/MainActivity.kt`). Phones with little memory skip blur and keep fewer photos open; battery saver or
+  heat rests the effects; Data Saver stops videos playing by themselves. None of this leaves the phone.
+- `test/phones_test.dart` opens 17 screens at 7 sizes (small phone to tablet), in 2 languages and 2 text sizes, and
+  fails if anything runs over the edge.
 - Videos keep the quality and frame rate they were filmed in. The server moves the file's index to the front so they
   start at once. The app plays one feed video at a time, unloads it off screen, and draws it on its own layer.
 - The phone's "remove animations" accessibility setting turns motion off, and
