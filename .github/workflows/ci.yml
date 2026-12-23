@@ -151,7 +151,7 @@ jobs:
           cat /tmp/apk/classes*.dex | grep -aq "L$PKG/MainActivity;"
           echo "phone types inside:"; ls /tmp/apk/lib
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linkup-apk
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
