@@ -7,7 +7,7 @@ A Gen Z app for friend groups, built step by step to learn networking, servers, 
 2. **Squads** – friend groups, invite codes, QR codes and links, colours, admins, mute, leave
 3. **Plans & polls** – polls with deadlines, RSVP, who's-bringing-what, nudge, calendar, reminders, weekly repeats
 4. **Money** – equal / exact / % / shares, balances, "simplify debts", UPI, Excel report
-5. **Photo dump** – shared album per plan, videos, recap reel, save offline
+5. **Photo dump** – shared album per plan, self-playing videos, recap reel, save offline
 6. **Chat** – live chat, photos, replies, reactions that float up the screen, pins, @mentions, typing, seen-by
 7. **Notifications** – inbox, live banners, choose what you get, Sunday summary
 8. **Fun** – week streaks, badges, leaderboard, "who's most likely to…", Squad Wrapped, On this day

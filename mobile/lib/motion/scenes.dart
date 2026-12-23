@@ -62,7 +62,7 @@ class _ScenePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 300); // everything below is drawn on a 300 × 240 sheet
     final out = _at(.93, 1, Curves.easeIn); // whole picture slips away before the loop restarts
-    canvas.saveLayer(const Rect.fromLTWH(-60, -60, 420, 360), Paint()..color = Colors.black.withOpacity(1 - out));
+    canvas.saveLayer(const Rect.fromLTWH(-200, -400, 700, 900), Paint()..color = Colors.black.withOpacity(1 - out));
     switch (s.kind) {
       case SceneKind.plan:
         _plan(canvas);
