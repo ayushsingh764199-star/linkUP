@@ -51,6 +51,9 @@ async def security_headers(request: Request, call_next):
     res.headers.setdefault("X-Content-Type-Options", "nosniff")  # an uploaded file can't pose as a web page
     res.headers.setdefault("X-Frame-Options", "DENY")
     res.headers.setdefault("Referrer-Policy", "no-referrer")
+    if request.url.path.startswith("/media/") and res.status_code in (200, 206):
+        # File names are random and never reused, so phones can keep them: replays start instantly.
+        res.headers.setdefault("Cache-Control", "private, max-age=604800, immutable")
     if request.url.path.startswith(("/auth", "/users/me", "/admin")):
         res.headers.setdefault("Cache-Control", "no-store")
     return res

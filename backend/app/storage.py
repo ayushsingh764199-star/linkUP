@@ -10,6 +10,7 @@ from pathlib import Path
 from fastapi import HTTPException, UploadFile
 from PIL import Image, ImageOps
 
+from . import video
 from .config import MAX_IMAGE_MB, MAX_VIDEO_MB, MEDIA_DIR
 
 IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
@@ -54,7 +55,9 @@ def save_upload(upload: UploadFile, folder: str, images_only: bool = False) -> d
         raise HTTPException(415, "That file isn't a valid video")
     if not is_image:
         path = out_dir / (name + VIDEO_TYPES[ctype])
-        path.write_bytes(data)
+        with path.open("wb") as f:
+            for piece in ([data] if ctype == "video/webm" else video.prepare(data)):
+                f.write(piece)
         rel = f"{folder}/{path.name}"
         return {"path": rel, "thumb": rel, "kind": "video", "width": 0, "height": 0}
 

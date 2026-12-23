@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show FrameTiming, PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
@@ -48,7 +49,7 @@ class Motion {
   static bool _userReduced = false;
   static bool _osReduced = false;
   static double _screenHz = 60;
-  static int _janky = 0, _frames = 0;
+  static int _janky = 0, _frames = 0, _badRounds = 0;
   static bool _downgraded = false;
 
   /// Call once at startup.
@@ -56,12 +57,9 @@ class Motion {
     final prefs = await SharedPreferences.getInstance();
     _userReduced = prefs.getBool('reduce_effects') ?? false;
 
-    // 1. Modern Flutter on Android already draws at the screen's top refresh rate.
+    // 1. On Android, MainActivity asks for the screen's fastest mode (see .github/workflows/ci.yml).
     // 2. Read the screen's refresh rate.
-    try {
-      final displays = PlatformDispatcher.instance.displays;
-      if (displays.isNotEmpty && displays.first.refreshRate > 0) _screenHz = displays.first.refreshRate;
-    } catch (_) {}
+    _readScreen();
     _osReduced = PlatformDispatcher.instance.accessibilityFeatures.disableAnimations;
     _apply();
 
@@ -70,21 +68,43 @@ class Motion {
   }
 
   static void _onTimings(List<FrameTiming> timings) {
+    _readScreen(); // phones change speed: 120 Hz after start-up, 60 Hz in battery saver
     if (_downgraded) return;
     final budgetUs = 1e6 / _screenHz;
     for (final t in timings) {
       _frames++;
-      if (t.totalSpan.inMicroseconds > budgetUs * 1.6) _janky++;
+      // Building and drawing overlap, so a frame is late only if ONE of them takes too long.
+      // (Adding them up would call healthy 120 Hz phones slow.)
+      if (math.max(t.buildDuration.inMicroseconds, t.rasterDuration.inMicroseconds) > budgetUs * 1.3) _janky++;
     }
     if (_frames >= 240) {
-      if (_janky / _frames > .25) {
-        _downgraded = true; // more than 1 in 4 frames late → simplify effects
+      _badRounds = _janky / _frames > .25 ? _badRounds + 1 : 0;
+      if (_badRounds >= 3) {
+        _downgraded = true; // slow for three rounds in a row, so not just start-up or one heavy screen
         _apply();
       }
       _frames = 0;
       _janky = 0;
     }
   }
+
+  static void _readScreen() {
+    try {
+      final displays = PlatformDispatcher.instance.displays;
+      final hz = displays.isEmpty ? 0.0 : displays.first.refreshRate;
+      if (hz > 0 && (hz - _screenHz).abs() > 1) {
+        _screenHz = hz;
+        _frames = _janky = 0;
+        _apply();
+      }
+    } catch (_) {}
+  }
+
+  /// Videos play by themselves unless the user asked for fewer effects. The phone's video chip
+  /// does that work, so it's fine on slower phones too.
+  static final videosPlaying = ValueNotifier<int>(0);
+
+  static bool get autoplay => !_userReduced && !_osReduced;
 
   static void _apply() {
     MotionTier tier;
@@ -105,6 +125,7 @@ class Motion {
   static Future<void> setUserReduced(bool v) async {
     _userReduced = v;
     _downgraded = false;
+    _badRounds = 0;
     (await SharedPreferences.getInstance()).setBool('reduce_effects', v);
     _apply();
   }

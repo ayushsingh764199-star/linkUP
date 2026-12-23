@@ -77,8 +77,12 @@ class Glass extends StatelessWidget {
   const Glass({super.key, required this.child, this.radius = 99, required this.color});
 
   @override
-  Widget build(BuildContext context) {
-    final blur = Motion.s.blur;
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<int>(valueListenable: Motion.videosPlaying, builder: (_, playing, __) => _glass(Motion.s.blur && playing == 0));
+
+  // Blurring a moving video again for every frame is the most expensive thing a phone can do here,
+  // so the glass turns solid while one plays.
+  Widget _glass(bool blur) {
     final box = DecoratedBox(
       decoration: BoxDecoration(
         color: blur ? color.withOpacity(.86) : color,

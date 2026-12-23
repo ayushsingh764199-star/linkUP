@@ -27,7 +27,7 @@ linkup/
 │   │   ├── storage.py         saving photos/videos + thumbnails
 │   │   ├── realtime.py        WebSocket hub (live chat & notifications)
 │   │   └── routers/           auth, users, posts, squads, plans, money, dump, chat, notifications
-│   └── tests/               52 automated tests
+│   └── tests/               54 automated tests
 └── mobile/                  Flutter app (Android, iPhone, web, Windows, Mac)
     ├── lib/
     │   ├── core/              api, session, live socket, offline, theme, formatting
@@ -47,7 +47,7 @@ In a terminal inside `backend`:
 python -m venv .venv
 .venv\Scripts\Activate.ps1          # Mac/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-pytest -v                           # should say: 52 passed
+pytest -v                           # should say: 54 passed
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
@@ -122,16 +122,18 @@ sudo docker compose exec api python -m app.make_admin yourusername     # on AWS,
 - Two-step login with an authenticator app. Codes work once; recovery codes are stored as hashes.
 - Changing the password, or "Log out on other devices", ends every other login at once.
 - The login is kept in the phone's encrypted storage and is never put in a web address, so it can't end up in logs.
-- Uploads are checked by content, not by name. Photos are re-made on the server, which removes GPS and other hidden data.
+- Uploads are checked by content, not by name. Photos are re-made on the server and video metadata is blanked, so GPS and phone details are removed.
 - A test goes through every address of the API and fails if any answers without a login.
 - **Still to do:** HTTPS. Until the server has a domain and a certificate, use it only for testing with made-up passwords.
 
 ## How smoothness works (`lib/motion/`)
 
-- At startup `Motion.init()` reads the screen's refresh rate and, on Android, asks for the fastest mode.
-- It picks a tier: **ultra** (120 Hz), **high** (90 Hz), **normal** (60 Hz) or **low**.
-- It also watches real frame times. If more than 1 in 4 frames are late, it quietly drops to **low**:
-  no blur/confetti/parallax, shorter fades.
+- The Android app asks for the screen's fastest mode (90/120/144 Hz). `Motion` then reads the real rate and
+  follows it if it changes, e.g. in battery saver.
+- It picks a tier: **ultra** (120 Hz), **high** (90 Hz), **normal** (60 Hz) or **low**. Low (no blur, confetti or
+  parallax) is used only if more than 1 in 4 frames are late for three rounds of 240 frames in a row.
+- Videos keep the quality and frame rate they were filmed in. The server moves the file's index to the front so they
+  start at once. The app plays one feed video at a time, unloads it off screen, and draws it on its own layer.
 - The phone's "remove animations" accessibility setting turns motion off, and
   Edit profile → *Reduce effects* lets anyone switch to the light version.
 

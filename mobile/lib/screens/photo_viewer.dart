@@ -170,7 +170,28 @@ class _VideoViewState extends State<_VideoView> {
         c.value.isPlaying ? c.pause() : c.play();
         setState(() {});
       },
-      child: Center(child: AspectRatio(aspectRatio: c.value.aspectRatio, child: VideoPlayer(c))),
+      child: Center(
+        child: AspectRatio(
+          aspectRatio: c.value.aspectRatio,
+          child: Stack(alignment: Alignment.center, children: [
+            RepaintBoundary(child: VideoPlayer(c)),
+            ValueListenableBuilder<VideoPlayerValue>(
+              valueListenable: c,
+              builder: (_, v, __) => v.isBuffering
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : v.isPlaying
+                      ? const SizedBox.shrink()
+                      : const Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 64),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: VideoProgressIndicator(c, allowScrubbing: true, colors: const VideoProgressColors(playedColor: Colors.white, bufferedColor: Colors.white38, backgroundColor: Colors.white12)),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }

@@ -12,6 +12,7 @@ import '../motion/effects.dart';
 import '../motion/extras.dart';
 import '../motion/motion.dart';
 import '../motion/scenes.dart';
+import '../widgets/auto_video.dart';
 import '../widgets/common.dart';
 import '../widgets/post_card.dart';
 import 'create_post_screen.dart';
@@ -282,7 +283,7 @@ class HomeScreenState extends State<HomeScreen> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(19),
                       child: Stack(fit: StackFit.expand, children: [
-                        NetImage(a['thumb'] as String?),
+                        isVideo(a['thumb'] as String?) ? AutoVideo('${a['thumb']}', still: true) : NetImage(a['thumb'] as String?),
                         Positioned(top: 5, left: 5, child: Avatar(a, size: 24, ring: true)),
                       ]),
                     ),

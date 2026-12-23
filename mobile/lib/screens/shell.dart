@@ -244,7 +244,9 @@ class _TabFade extends StatelessWidget {
   const _TabFade({required this.active, required this.child});
 
   @override
-  Widget build(BuildContext context) => AnimatedOpacity(
+  Widget build(BuildContext context) => TickerMode(
+        enabled: active, // hidden tabs stop animating
+        child: AnimatedOpacity(
         opacity: active ? 1.0 : 0.0,
         duration: Motion.s.d(260),
         child: AnimatedSlide(
@@ -252,6 +254,7 @@ class _TabFade extends StatelessWidget {
           duration: Motion.s.d(320),
           curve: Curves.easeOutCubic,
           child: child,
+        ),
         ),
       );
 }

@@ -567,3 +567,37 @@ def test_plans_are_listed_soonest_first(people):
     old, later, soon, older = (plan_at(s["id"], aarav, utcnow() + timedelta(days=n)) for n in (-2, 9, 1, -30))
     undated = aarav.post(f"/squads/{s['id']}/plans", json={"title": "Someday"}).json()["id"]
     assert [p["id"] for p in aarav.get(f"/squads/{s['id']}/plans").json()] == [soon, later, undated, old, older]
+
+
+# ───────── Smooth video ─────────
+def test_phone_video_starts_fast_and_forgets_where_it_was_filmed(people):
+    from pathlib import Path
+    from app.video import boxes, prepare
+    raw = (Path(__file__).parent / "phone.mp4").read_bytes()  # index at the end + GPS, like phones make
+    order = lambda d: [b[0] for b in boxes(d, 0, len(d))]
+    assert order(raw).index(b"moov") > order(raw).index(b"mdat") and b"+19.07" in raw
+    (aarav,) = people("aarav")
+    r = aarav.post("/posts", files=[("files", ("a.mp4", raw, "video/mp4"))]).json()
+    got = aarav.get(r["media"][0]["url"])
+    out = got.content
+    assert order(out).index(b"moov") < order(out).index(b"mdat") and b"+19.07" not in out and len(out) == len(raw)
+    assert "immutable" in got.headers["cache-control"]
+    part = aarav.c.get(r["media"][0]["url"], headers={"Range": "bytes=0-99"})
+    assert part.status_code == 206 and len(part.content) == 100  # phones load videos piece by piece
+    assert b"".join(prepare(out)) == out  # doing it twice changes nothing
+
+
+def test_broken_videos_never_crash_the_server():
+    import random
+    from pathlib import Path
+    from app.video import prepare
+    raw = (Path(__file__).parent / "phone.mp4").read_bytes()
+    rnd = random.Random(7)
+    moov = raw.index(b"moov")
+    for _ in range(3000):
+        bad = bytearray(raw)
+        for _ in range(rnd.randint(1, 6)):
+            bad[rnd.choice([rnd.randrange(64), rnd.randrange(moov - 4, len(raw))])] = rnd.randrange(256)
+        bad = bytes(bad[:rnd.randrange(8, len(bad))] if rnd.random() < .3 else bad)
+        assert len(b"".join(prepare(bad))) == len(bad)
+    assert b"".join(prepare(b"\0\0\0\x08moov" * 50_000))

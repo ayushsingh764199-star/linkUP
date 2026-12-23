@@ -8,6 +8,7 @@ import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/extras.dart';
 import '../motion/motion.dart';
+import '../widgets/auto_video.dart';
 import '../widgets/common.dart';
 import '../widgets/report.dart';
 import 'post_detail_screen.dart';
@@ -261,7 +262,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(14),
                   child: Stack(fit: StackFit.expand, children: [
-                    NetImage(media.isEmpty ? null : (media.first as Map)['thumb'] as String?),
+                    media.isNotEmpty && isVideo('${(media.first as Map)['thumb']}')
+                        ? AutoVideo('${(media.first as Map)['thumb']}', still: true)
+                        : NetImage(media.isEmpty ? null : (media.first as Map)['thumb'] as String?),
                     if (media.length > 1)
                       const Positioned(top: 6, right: 6, child: Icon(Icons.collections_rounded, color: Colors.white, size: 18)),
                   ]),
