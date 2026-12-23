@@ -7,6 +7,8 @@ import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
+import '../motion/scenes.dart';
+import 'auto_video.dart';
 
 void toast(BuildContext context, Object message) {
   ScaffoldMessenger.of(context)
@@ -253,13 +255,17 @@ class EmptyState extends StatelessWidget {
   final String title;
   final String body;
   final Widget? action;
-  const EmptyState({super.key, required this.title, required this.body, this.action});
+  final SceneKind? scene; // a small looping animation instead of the logo
+  const EmptyState({super.key, required this.title, required this.body, this.action, this.scene});
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.all(32),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const LinkUpLogo(size: 72),
+          if (scene == null)
+            const LinkUpLogo(size: 72)
+          else
+            Scene(scene!, width: 210, ink: C.ink, paper: C.dark ? C.night : Colors.white, accent: C.blue, pop: C.lime),
           const SizedBox(height: 18),
           Text(tr(title), textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'Display', fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -.5)),
           const SizedBox(height: 6),
@@ -349,7 +355,7 @@ class _LogoPainter extends CustomPainter {
   bool shouldRepaint(_LogoPainter old) => old.t != t;
 }
 
-/// Network image with a shimmer while loading and a soft fallback on error.
+/// Network image (or a self-playing video) with a shimmer while loading and a soft fallback on error.
 class NetImage extends StatelessWidget {
   final String? path;
   final BoxFit fit;
@@ -357,6 +363,7 @@ class NetImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isVideo(path)) return AutoVideo(path!);
     final url = Api.media(path);
     if (url.isEmpty) return Container(color: C.cloud);
     return Image.network(

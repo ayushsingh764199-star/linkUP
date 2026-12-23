@@ -9,6 +9,7 @@ import '../motion/motion.dart';
 import '../screens/comments_sheet.dart';
 import '../screens/photo_viewer.dart';
 import '../screens/profile_screen.dart';
+import 'auto_video.dart';
 import 'common.dart';
 import 'report.dart';
 
@@ -234,9 +235,13 @@ class _Fan extends StatelessWidget {
 
   Widget _tile(Map<String, dynamic> m, {double radius = 15, bool hero = false, int i = 0}) {
     Widget img = Stack(fit: StackFit.expand, children: [
-      NetImage(m['thumb'] as String?),
-      if (m['kind'] == 'video')
-        const Center(child: CircleAvatar(backgroundColor: Colors.black45, child: Icon(Icons.play_arrow_rounded, color: Colors.white))),
+      if (m['kind'] == 'video' && hero)
+        AutoVideo('${m['url']}', soundButton: true)
+      else if (m['kind'] == 'video')
+        // Behind the front photo in a stack: a still tile, so only one video runs per post.
+        const ColoredBox(color: Color(0xFF26282F), child: Center(child: Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 40)))
+      else
+        NetImage(m['thumb'] as String?),
     ]);
     if (hero) img = Hero(tag: '$heroPrefix-$i', child: img);
     return ClipRRect(borderRadius: BorderRadius.circular(radius), child: img);

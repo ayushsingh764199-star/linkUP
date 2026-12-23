@@ -12,6 +12,7 @@ import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/extras.dart';
 import '../motion/motion.dart';
+import '../motion/scenes.dart';
 import '../widgets/common.dart';
 import '../widgets/report.dart';
 import 'photo_viewer.dart';
@@ -296,7 +297,7 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _msgs.isEmpty
-                ? const EmptyState(title: 'Say hi 👋', body: 'Messages here go to everyone in the squad. Tag someone with @username.')
+                ? const EmptyState(scene: SceneKind.chat, title: 'Say hi 👋', body: 'Messages here go to everyone in the squad. Tag someone with @username.')
                 : ListView.builder(
                     controller: _scroll,
                     reverse: true, // newest at the bottom, list grows upwards

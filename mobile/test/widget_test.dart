@@ -15,6 +15,7 @@ import 'package:linkup/core/theme.dart';
 import 'package:linkup/motion/extras.dart';
 import 'package:linkup/motion/motion.dart';
 import 'package:linkup/screens/fun_view.dart';
+import 'package:linkup/screens/intro_screen.dart';
 import 'package:linkup/screens/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -181,6 +182,22 @@ void main() {
       expect(find.text('Aarav · 1'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
+  });
+
+  testWidgets('intro: three moving scenes, then done', (t) async {
+    var done = 0;
+    await t.pumpWidget(MaterialApp(home: IntroScreen(onDone: () => done++)));
+    for (final title in ['Plan it.', 'Split it.', 'Dump it.']) {
+      for (var i = 0; i < 12; i++) {
+        await t.pump(const Duration(milliseconds: 450)); // through one whole loop
+      }
+      expect(find.text(title), findsOneWidget);
+      expect(done, 0);
+      await t.tap(find.text(title == 'Dump it.' ? "Let's go" : 'Next'));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(done, 1);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('effects run and clean up', (t) async {

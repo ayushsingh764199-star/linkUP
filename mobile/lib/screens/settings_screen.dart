@@ -11,6 +11,7 @@ import '../motion/effects.dart';
 import '../motion/motion.dart';
 import '../widgets/common.dart';
 import 'edit_profile_screen.dart';
+import 'intro_screen.dart';
 import 'two_step_screen.dart';
 
 /// Look, language, notification choices, safety, LinkUp+, feedback and legal pages.
@@ -189,6 +190,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             AppCard(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Column(children: [
+                _row(Icons.play_circle_outline_rounded, 'How LinkUp works',
+                    onTap: () => push(context, IntroScreen(onDone: () => Navigator.pop(context)))),
                 _row(Icons.chat_outlined, 'Send feedback', onTap: _feedback),
                 _row(Icons.privacy_tip_outlined, 'Privacy policy', onTap: () => _page('/privacy')),
                 _row(Icons.description_outlined, 'Terms of use', onTap: () => _page('/terms')),

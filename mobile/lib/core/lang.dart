@@ -5,6 +5,13 @@ import 'prefs.dart';
 String tr(String en) => Prefs.lang == 'hi' ? (_hi[en] ?? en) : en;
 
 const _hi = <String, String>{
+  // Intro
+  'Skip': 'छोड़ें', 'Next': 'आगे', "Let's go": 'शुरू करें', 'How LinkUp works': 'LinkUp कैसे काम करता है',
+  'Plan it.': 'प्लान करो.', 'Split it.': 'बाँट लो.', 'Dump it.': 'यादें डालो.',
+  'Vote on the day. No more 200 messages to pick a Saturday.': 'दिन पर वोट करो। शनिवार चुनने के लिए 200 मैसेज नहीं।',
+  'Add the bill once. Everyone sees their share and pays by UPI.': 'बिल एक बार डालो। सब अपना हिस्सा देखें और UPI से दें।',
+  "Everyone's photos and videos from the day, in one place.": 'उस दिन की सबकी फ़ोटो और वीडियो, एक ही जगह।',
+  'Add the bill once. LinkUp works out who owes what.': 'बिल एक बार डालो। किसे कितना देना है, LinkUp बता देगा।',
   // Everyday buttons
   'Cancel': 'रद्द करें', 'Yes': 'हाँ', 'Save': 'सेव करें', 'Copy': 'कॉपी', 'Share': 'शेयर करें', 'Delete': 'हटाएँ', 'Back': 'वापस',
   'Search': 'खोजें', 'Settings': 'सेटिंग्स', 'Reply': 'जवाब दें', 'Pay': 'भुगतान करें', 'Leave': 'छोड़ें', 'Continue': 'आगे बढ़ें',

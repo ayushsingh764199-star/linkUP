@@ -6,6 +6,7 @@ import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
+import '../motion/scenes.dart';
 import '../widgets/common.dart';
 import 'squad_screen.dart';
 
@@ -98,6 +99,7 @@ class SquadsScreenState extends State<SquadsScreen> {
             else if (squads.isEmpty)
               SliverToBoxAdapter(
                 child: EmptyState(
+                  scene: SceneKind.chat,
                   title: 'No squads yet',
                   body: 'Make one for your friend group and share the code — or join with a code.',
                   action: PillButton('Create a squad', icon: Icons.group_add_rounded, onTap: () async {

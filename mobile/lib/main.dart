@@ -10,6 +10,7 @@ import 'core/session.dart';
 import 'core/theme.dart';
 import 'motion/motion.dart';
 import 'screens/auth_screen.dart';
+import 'screens/intro_screen.dart';
 import 'screens/shell.dart';
 import 'screens/splash_screen.dart';
 
@@ -81,7 +82,12 @@ class _LinkUpAppState extends State<LinkUpApp> {
           child: !_ready
               ? const SplashScreen(key: ValueKey('splash'))
               : me == null
-                  ? const AuthScreen(key: ValueKey('auth'))
+                  ? !Prefs.introSeen
+                      ? IntroScreen(key: const ValueKey('intro'), onDone: () {
+                            Prefs.introDone();
+                            setState(() {});
+                          })
+                      : const AuthScreen(key: ValueKey('auth'))
                   : const Shell(key: ValueKey('shell')),
         ),
       ),

@@ -11,6 +11,7 @@ import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/extras.dart';
 import '../motion/motion.dart';
+import '../motion/scenes.dart';
 import '../widgets/common.dart';
 import '../widgets/post_card.dart';
 import 'create_post_screen.dart';
@@ -387,6 +388,7 @@ class HomeScreenState extends State<HomeScreen> {
 
   Widget _emptyFeed() => Column(children: [
         EmptyState(
+          scene: SceneKind.dump,
           title: 'Your feed is empty',
           body: 'Follow friends to see their posts here, or share your first photo.',
           action: PillButton('Share a photo', icon: Icons.add_a_photo_rounded, onTap: newPost),

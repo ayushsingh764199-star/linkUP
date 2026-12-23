@@ -13,6 +13,7 @@ import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
+import '../motion/scenes.dart';
 import '../widgets/common.dart';
 import 'chat_view.dart';
 import 'create_plan_sheet.dart';
@@ -357,7 +358,7 @@ class _PlansTabState extends State<_PlansTab> with AutomaticKeepAliveClientMixin
       if (plans == null)
         const Center(child: CircularProgressIndicator())
       else if (plans.isEmpty)
-        const Center(child: EmptyState(title: 'No plans yet', body: 'Start one — a poll settles the date in minutes.'))
+        const Center(child: EmptyState(scene: SceneKind.plan, title: 'No plans yet', body: 'Start one — a poll settles the date in minutes.'))
       else
         RefreshIndicator(
           color: C.blue,

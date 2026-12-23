@@ -12,6 +12,7 @@ import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
+import '../motion/scenes.dart';
 import '../widgets/common.dart';
 import 'add_expense_sheet.dart';
 
@@ -199,7 +200,7 @@ class _MoneyViewState extends State<MoneyView> with AutomaticKeepAliveClientMixi
                   : TextButton.icon(
                       onPressed: _report, icon: const Icon(Icons.table_view_rounded, size: 18), label: Text(tr('Expense report (Excel)')))),
           if (_expenses.isEmpty)
-            Padding(padding: EdgeInsets.all(8), child: Text(tr('No expenses yet'), style: TextStyle(color: C.muted)))
+            const Center(child: EmptyState(scene: SceneKind.split, title: 'No expenses yet', body: 'Add the bill once. LinkUp works out who owes what.'))
           else
             AppCard(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),

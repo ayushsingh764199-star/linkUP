@@ -11,6 +11,7 @@ import '../core/offline.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
+import '../motion/scenes.dart';
 import '../widgets/common.dart';
 import 'photo_viewer.dart';
 import 'recap_screen.dart';
@@ -200,7 +201,7 @@ class _DumpScreenState extends State<DumpScreen> {
             )
           else if (items.isEmpty)
             const SliverToBoxAdapter(
-              child: EmptyState(title: 'Nothing here yet', body: 'Be the first to drop photos from this plan.'),
+              child: EmptyState(scene: SceneKind.dump, title: 'Nothing here yet', body: 'Be the first to drop photos from this plan.'),
             )
           else
             SliverPadding(
@@ -229,8 +230,6 @@ class _DumpScreenState extends State<DumpScreen> {
                             borderRadius: BorderRadius.circular(18),
                             child: Stack(fit: StackFit.expand, children: [
                               NetImage(m['thumb'] as String?),
-                              if (m['kind'] == 'video')
-                                const Center(child: CircleAvatar(backgroundColor: Colors.black45, child: Icon(Icons.play_arrow_rounded, color: Colors.white))),
                               Positioned(left: 8, bottom: 8, child: Avatar(Map<String, dynamic>.from(m['uploader'] as Map), size: 26)),
                             ]),
                           ),
