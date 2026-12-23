@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 
+import '../core/device.dart';
 import '../core/theme.dart';
 import 'motion.dart';
 
@@ -434,7 +435,7 @@ Route<T> slideRoute<T>(Widget page, {SharedAxisTransitionType type = SharedAxisT
   return PageRouteBuilder<T>(
     transitionDuration: Motion.s.d(420),
     reverseTransitionDuration: Motion.s.d(340),
-    pageBuilder: (_, __, ___) => page,
+    pageBuilder: (_, __, ___) => Frame(color: C.bg, child: page),
     transitionsBuilder: (_, a, b, child) => Motion.s.tier == MotionTier.low
         ? FadeTransition(opacity: a, child: child)
         : SharedAxisTransition(animation: a, secondaryAnimation: b, transitionType: type, fillColor: Colors.transparent, child: child),

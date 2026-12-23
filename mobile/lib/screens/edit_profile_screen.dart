@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/api.dart';
+import '../core/device.dart';
 import '../core/session.dart';
 import '../core/lang.dart';
 import '../core/theme.dart';
@@ -138,7 +139,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               builder: (_, s, __) => Row(children: [
                 Icon(Icons.speed_rounded, color: C.blue),
                 const SizedBox(width: 10),
-                Expanded(child: Text('This phone: ${s.label}', style: const TextStyle(fontWeight: FontWeight.w600))),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${tr('This phone')}: ${s.label}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text(Device.about, style: TextStyle(color: C.muted, fontSize: 12.5)),
+                    if (Device.note != null) Text(tr(Device.note!), style: TextStyle(color: C.muted, fontSize: 12.5)),
+                  ]),
+                ),
               ]),
             ),
             SwitchListTile(

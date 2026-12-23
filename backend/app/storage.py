@@ -17,7 +17,7 @@ IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp",
 VIDEO_TYPES = {"video/mp4": ".mp4", "video/quicktime": ".mov", "video/webm": ".webm"}
 EXT_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
              ".gif": "image/gif", ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"}
-THUMB_SIZE = 480
+THUMB_SIZE = 960  # sharp on today's phones; the app shrinks it for small tiles
 Image.MAX_IMAGE_PIXELS = 60_000_000  # over twice this is refused ("decompression bomb": tiny file, huge picture)
 
 

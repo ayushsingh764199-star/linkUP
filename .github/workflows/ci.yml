@@ -95,32 +95,11 @@ jobs:
       - name: Generate Android project
         run: flutter create . --project-name linkup --platforms android
 
-      # Many Android phones run apps at 60 Hz unless they ask for more. Ask for the screen's
-      # fastest mode (90/120/144 Hz) at the same resolution.
-      - name: Use the screen's highest refresh rate
+      # Asks for the screen's fastest mode and tells the app about the phone (memory, battery saver…).
+      - name: Add our Android code
         run: |
           F=$(find android/app/src/main -name MainActivity.kt)
-          PKG=$(grep '^package' "$F")
-          cat > "$F" <<KOTLIN
-          $PKG
-
-          import android.os.Build
-          import android.os.Bundle
-          import io.flutter.embedding.android.FlutterActivity
-
-          class MainActivity : FlutterActivity() {
-              override fun onCreate(savedInstanceState: Bundle?) {
-                  super.onCreate(savedInstanceState)
-                  @Suppress("DEPRECATION")
-                  val screen = (if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay) ?: return
-                  val now = screen.mode
-                  val best = screen.supportedModes
-                      .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
-                      .maxByOrNull { it.refreshRate } ?: return
-                  window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
-              }
-          }
-          KOTLIN
+          { grep '^package' "$F"; cat android_src/MainActivity.kt; } > /tmp/Main.kt && mv /tmp/Main.kt "$F"
 
       # Phones need internet permission, and plain http:// to reach a PC on Wi-Fi.
       # (Step 4 switches to https:// on AWS and this second line goes away.)

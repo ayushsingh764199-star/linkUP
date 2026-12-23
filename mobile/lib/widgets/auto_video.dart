@@ -3,6 +3,7 @@ import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import '../core/api.dart';
+import '../core/device.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
@@ -33,7 +34,16 @@ class _AutoVideoState extends State<AutoVideo> {
 
   // Each kind has its own places, so thumbnails can't stop the feed's video from loading.
   String get _kind => widget.still ? 'still' : (widget.soundButton ? 'feed' : 'grid');
-  int get _places => widget.still ? 4 : (widget.soundButton ? 1 : 2);
+  int get _places {
+    final light = Device.power == Power.light;
+    return widget.still ? (light ? 2 : 6) : (widget.soundButton || light ? 1 : 2);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    Motion.spec.addListener(_playOrPause); // battery saver turned on, phone got hot…
+  }
 
   @override
   void didChangeDependencies() {
@@ -67,7 +77,7 @@ class _AutoVideoState extends State<AutoVideo> {
   void _playOrPause() {
     final c = _c;
     if (c == null || !_ready || widget.still) return;
-    final play = _onScreen && _onTop;
+    final play = _onScreen && _onTop && Motion.autoplay;
     play ? c.play() : c.pause();
     _count(play);
   }
@@ -96,6 +106,7 @@ class _AutoVideoState extends State<AutoVideo> {
 
   @override
   void dispose() {
+    Motion.spec.removeListener(_playOrPause);
     _unload();
     super.dispose();
   }

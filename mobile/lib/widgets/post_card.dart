@@ -250,7 +250,13 @@ class _Fan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (media.length == 1) {
-      return AspectRatio(aspectRatio: 4 / 5, child: _tile(media.first, hero: true, radius: 18));
+      // Never taller than most of the screen, so it also fits sideways phones and short ones.
+      return Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .72),
+          child: AspectRatio(aspectRatio: 4 / 5, child: _tile(media.first, hero: true, radius: 18)),
+        ),
+      );
     }
     return SizedBox(
       height: 330,

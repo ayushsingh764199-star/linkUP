@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'core/api.dart';
+import 'core/device.dart';
 import 'core/prefs.dart';
 import 'core/redraw.dart';
 import 'core/session.dart';
@@ -18,6 +19,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _reportCrashes();
   await Prefs.init(); // dark mode, colour, language
+  await Device.init(); // memory, battery saver, heat, Data Saver
   await Motion.init(); // detect 30/60/90/120 Hz and pick the effect level
   runApp(const LinkUpApp());
 }
@@ -73,6 +75,8 @@ class _LinkUpAppState extends State<LinkUpApp> {
       title: 'LinkUp',
       debugShowCheckedModeBanner: false,
       theme: linkupTheme(),
+      // Follow the phone's text size, up to 1.4×: past that, rows of buttons stop fitting small screens.
+      builder: (_, child) => MediaQuery.withClampedTextScaling(minScaleFactor: .85, maxScaleFactor: 1.4, child: child!),
       navigatorKey: Session.navigatorKey,
       home: ValueListenableBuilder(
         valueListenable: Session.me,
@@ -88,7 +92,7 @@ class _LinkUpAppState extends State<LinkUpApp> {
                             setState(() {});
                           })
                       : const AuthScreen(key: ValueKey('auth'))
-                  : const Shell(key: ValueKey('shell')),
+                  : Frame(key: const ValueKey('shell'), color: C.bg, child: const Shell()),
         ),
       ),
       ),

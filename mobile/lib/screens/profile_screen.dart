@@ -246,7 +246,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return SliverPadding(
       padding: const EdgeInsets.all(3),
       sliver: SliverGrid(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 3, crossAxisSpacing: 3),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: MediaQuery.sizeOf(context).width > 560 ? 4 : 3, mainAxisSpacing: 3, crossAxisSpacing: 3),
         delegate: SliverChildBuilderDelegate(
           (_, i) {
             final post = posts[i];
@@ -264,7 +264,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Stack(fit: StackFit.expand, children: [
                     media.isNotEmpty && isVideo('${(media.first as Map)['thumb']}')
                         ? AutoVideo('${(media.first as Map)['thumb']}', still: true)
-                        : NetImage(media.isEmpty ? null : (media.first as Map)['thumb'] as String?),
+                        : NetImage(media.isEmpty ? null : (media.first as Map)['thumb'] as String?, columns: 3),
                     if (media.length > 1)
                       const Positioned(top: 6, right: 6, child: Icon(Icons.collections_rounded, color: Colors.white, size: 18)),
                   ]),

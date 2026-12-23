@@ -125,6 +125,8 @@ class _DumpScreenState extends State<DumpScreen> {
     }
   }
 
+  int get _columns => MediaQuery.sizeOf(context).width > 560 ? 3 : 2; // tablets fit more
+
   @override
   Widget build(BuildContext context) {
     final items = _items;
@@ -181,7 +183,7 @@ class _DumpScreenState extends State<DumpScreen> {
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               sliver: SliverMasonryGrid.count(
-                crossAxisCount: 2,
+                crossAxisCount: _columns,
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
                 childCount: 6,
@@ -192,7 +194,7 @@ class _DumpScreenState extends State<DumpScreen> {
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               sliver: SliverMasonryGrid.count(
-                crossAxisCount: 2,
+                crossAxisCount: _columns,
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
                 childCount: _offline.length,
@@ -207,7 +209,7 @@ class _DumpScreenState extends State<DumpScreen> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 40),
               sliver: SliverMasonryGrid.count(
-                crossAxisCount: 2,
+                crossAxisCount: _columns,
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
                 childCount: items.length,
@@ -229,7 +231,7 @@ class _DumpScreenState extends State<DumpScreen> {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(18),
                             child: Stack(fit: StackFit.expand, children: [
-                              NetImage(m['thumb'] as String?),
+                              NetImage(m['thumb'] as String?, columns: 2),
                               Positioned(left: 8, bottom: 8, child: Avatar(Map<String, dynamic>.from(m['uploader'] as Map), size: 26)),
                             ]),
                           ),

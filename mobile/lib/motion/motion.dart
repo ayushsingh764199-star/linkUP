@@ -6,6 +6,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/device.dart';
+
 /// How fancy the animations are allowed to be on this phone.
 ///
 /// - ultra  (120 Hz screens): every effect, extra-long springs, parallax, blur, confetti
@@ -21,7 +23,7 @@ class MotionSpec {
   final bool reduced; // the phone's own "remove animations" accessibility setting
   const MotionSpec(this.tier, this.fps, {this.reduced = false});
 
-  bool get blur => tier.index >= MotionTier.high.index && !reduced;
+  bool get blur => Device.power != Power.light && tier.index >= MotionTier.high.index && !reduced;
   bool get confetti => tier != MotionTier.low && !reduced;
   bool get parallax => tier != MotionTier.low && !reduced;
   bool get springy => tier != MotionTier.low && !reduced;
@@ -104,12 +106,17 @@ class Motion {
   /// does that work, so it's fine on slower phones too.
   static final videosPlaying = ValueNotifier<int>(0);
 
-  static bool get autoplay => !_userReduced && !_osReduced;
+  static bool get autoplay => !_userReduced && !_osReduced && !Device.resting && !Device.dataSaver;
+
+  /// Called when the phone's state changes (battery saver, heat, Data Saver).
+  static void refresh() => _apply();
 
   static void _apply() {
     MotionTier tier;
-    if (_userReduced || _downgraded || _screenHz < 50) {
+    if (_userReduced || _downgraded || Device.resting || _screenHz < 50) {
       tier = MotionTier.low;
+    } else if (Device.power == Power.light) {
+      tier = MotionTier.normal; // small phone with a fast screen: smooth beats fancy
     } else if (_screenHz >= 110) {
       tier = MotionTier.ultra;
     } else if (_screenHz >= 85) {

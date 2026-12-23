@@ -1,0 +1,1659 @@
+{
+ "me": {
+  "id": 1,
+  "username": "aarav",
+  "name": "Aarav",
+  "avatar": null,
+  "email": "aarav@x.com",
+  "bio": "",
+  "upi_id": null,
+  "posts": 0,
+  "followers": 0,
+  "following": 2,
+  "squads": 1,
+  "is_admin": false,
+  "two_step": false,
+  "plus": true,
+  "muted": [],
+  "hidden_ids": []
+ },
+ "GET /auth/me": {
+  "id": 1,
+  "username": "aarav",
+  "name": "Aarav",
+  "avatar": null,
+  "email": "aarav@x.com",
+  "bio": "",
+  "upi_id": null,
+  "posts": 0,
+  "followers": 0,
+  "following": 2,
+  "squads": 1,
+  "is_admin": false,
+  "two_step": false,
+  "plus": true,
+  "muted": [],
+  "hidden_ids": []
+ },
+ "GET /users/suggested": [
+  {
+   "id": 4,
+   "username": "kabir",
+   "name": "Kabir",
+   "avatar": null
+  }
+ ],
+ "GET /users/meera": {
+  "id": 2,
+  "username": "meera",
+  "name": "Meera",
+  "avatar": null,
+  "bio": "",
+  "posts": 2,
+  "followers": 1,
+  "following": 0,
+  "squads": 1,
+  "is_me": false,
+  "is_following": true,
+  "follows_you": false
+ },
+ "GET /feed": [
+  {
+   "id": 3,
+   "author": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "caption": "60 fps clip",
+   "created_at": "2026-12-23T21:34:33.102063Z",
+   "media": [
+    {
+     "url": "/media/posts/e25753091c0b476e891fcccdc38331e6.mp4",
+     "thumb": "/media/posts/e25753091c0b476e891fcccdc38331e6.mp4",
+     "kind": "video"
+    }
+   ],
+   "likes": 0,
+   "liked": false,
+   "comments": 0,
+   "is_mine": false
+  },
+  {
+   "id": 2,
+   "author": {
+    "id": 3,
+    "username": "zoya",
+    "name": "Zoya",
+    "avatar": null
+   },
+   "caption": "Sunset with the gang 🌅 by zoya",
+   "created_at": "2026-12-23T21:33:59.172580Z",
+   "media": [
+    {
+     "url": "/media/posts/178aa7078bb1480091395527e619b478.jpg",
+     "thumb": "/media/posts/178aa7078bb1480091395527e619b478_t.jpg",
+     "kind": "photo"
+    },
+    {
+     "url": "/media/posts/d8f57cda0e774fa2a5b6d7a1b31d5169.jpg",
+     "thumb": "/media/posts/d8f57cda0e774fa2a5b6d7a1b31d5169_t.jpg",
+     "kind": "photo"
+    },
+    {
+     "url": "/media/posts/6f448a810c664b26b3d6291660c22378.jpg",
+     "thumb": "/media/posts/6f448a810c664b26b3d6291660c22378_t.jpg",
+     "kind": "photo"
+    }
+   ],
+   "likes": 0,
+   "liked": false,
+   "comments": 0,
+   "is_mine": false
+  },
+  {
+   "id": 1,
+   "author": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "caption": "Sunset with the gang 🌅 by meera",
+   "created_at": "2026-12-23T21:33:59.105309Z",
+   "media": [
+    {
+     "url": "/media/posts/5fc265fde536412eb1c7c6d677eb19f6.jpg",
+     "thumb": "/media/posts/5fc265fde536412eb1c7c6d677eb19f6_t.jpg",
+     "kind": "photo"
+    },
+    {
+     "url": "/media/posts/9923f5b656fb4b32bdf1e7a7efd73534.jpg",
+     "thumb": "/media/posts/9923f5b656fb4b32bdf1e7a7efd73534_t.jpg",
+     "kind": "photo"
+    },
+    {
+     "url": "/media/posts/114085ca55624005a994c838a0fcbcee.jpg",
+     "thumb": "/media/posts/114085ca55624005a994c838a0fcbcee_t.jpg",
+     "kind": "photo"
+    }
+   ],
+   "likes": 0,
+   "liked": false,
+   "comments": 0,
+   "is_mine": false
+  }
+ ],
+ "GET /users/2/posts": [
+  {
+   "id": 3,
+   "author": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "caption": "60 fps clip",
+   "created_at": "2026-12-23T21:34:33.102063Z",
+   "media": [
+    {
+     "url": "/media/posts/e25753091c0b476e891fcccdc38331e6.mp4",
+     "thumb": "/media/posts/e25753091c0b476e891fcccdc38331e6.mp4",
+     "kind": "video"
+    }
+   ],
+   "likes": 0,
+   "liked": false,
+   "comments": 0,
+   "is_mine": false
+  },
+  {
+   "id": 1,
+   "author": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "caption": "Sunset with the gang 🌅 by meera",
+   "created_at": "2026-12-23T21:33:59.105309Z",
+   "media": [
+    {
+     "url": "/media/posts/5fc265fde536412eb1c7c6d677eb19f6.jpg",
+     "thumb": "/media/posts/5fc265fde536412eb1c7c6d677eb19f6_t.jpg",
+     "kind": "photo"
+    },
+    {
+     "url": "/media/posts/9923f5b656fb4b32bdf1e7a7efd73534.jpg",
+     "thumb": "/media/posts/9923f5b656fb4b32bdf1e7a7efd73534_t.jpg",
+     "kind": "photo"
+    },
+    {
+     "url": "/media/posts/114085ca55624005a994c838a0fcbcee.jpg",
+     "thumb": "/media/posts/114085ca55624005a994c838a0fcbcee_t.jpg",
+     "kind": "photo"
+    }
+   ],
+   "likes": 0,
+   "liked": false,
+   "comments": 0,
+   "is_mine": false
+  }
+ ],
+ "GET /posts/1": {
+  "id": 1,
+  "author": {
+   "id": 2,
+   "username": "meera",
+   "name": "Meera",
+   "avatar": null
+  },
+  "caption": "Sunset with the gang 🌅 by meera",
+  "created_at": "2026-12-23T21:33:59.105309Z",
+  "media": [
+   {
+    "url": "/media/posts/5fc265fde536412eb1c7c6d677eb19f6.jpg",
+    "thumb": "/media/posts/5fc265fde536412eb1c7c6d677eb19f6_t.jpg",
+    "kind": "photo"
+   },
+   {
+    "url": "/media/posts/9923f5b656fb4b32bdf1e7a7efd73534.jpg",
+    "thumb": "/media/posts/9923f5b656fb4b32bdf1e7a7efd73534_t.jpg",
+    "kind": "photo"
+   },
+   {
+    "url": "/media/posts/114085ca55624005a994c838a0fcbcee.jpg",
+    "thumb": "/media/posts/114085ca55624005a994c838a0fcbcee_t.jpg",
+    "kind": "photo"
+   }
+  ],
+  "likes": 0,
+  "liked": false,
+  "comments": 0,
+  "is_mine": false
+ },
+ "GET /posts/1/comments": [],
+ "GET /squads": [
+  {
+   "id": 1,
+   "name": "Goa Gang",
+   "emoji": "🏖️",
+   "invite_code": "CZ9QFG",
+   "color": "blue",
+   "members": [
+    {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null,
+     "role": "admin"
+    },
+    {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null,
+     "role": "member"
+    },
+    {
+     "id": 3,
+     "username": "zoya",
+     "name": "Zoya",
+     "avatar": null,
+     "role": "member"
+    },
+    {
+     "id": 4,
+     "username": "kabir",
+     "name": "Kabir",
+     "avatar": null,
+     "role": "member"
+    }
+   ],
+   "online": [],
+   "my_role": "admin",
+   "muted": false,
+   "plan_count": 5,
+   "last_message": {
+    "text": "@aarav pick me up at 4",
+    "by": "Kabir",
+    "at": "2026-12-23T21:33:59.542275Z"
+   },
+   "unread": 3
+  }
+ ],
+ "GET /squads/1": {
+  "id": 1,
+  "name": "Goa Gang",
+  "emoji": "🏖️",
+  "invite_code": "CZ9QFG",
+  "color": "blue",
+  "members": [
+   {
+    "id": 1,
+    "username": "aarav",
+    "name": "Aarav",
+    "avatar": null,
+    "role": "admin"
+   },
+   {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null,
+    "role": "member"
+   },
+   {
+    "id": 3,
+    "username": "zoya",
+    "name": "Zoya",
+    "avatar": null,
+    "role": "member"
+   },
+   {
+    "id": 4,
+    "username": "kabir",
+    "name": "Kabir",
+    "avatar": null,
+    "role": "member"
+   }
+  ],
+  "online": [],
+  "my_role": "admin",
+  "muted": false,
+  "plan_count": 5,
+  "last_message": {
+   "text": "@aarav pick me up at 4",
+   "by": "Kabir",
+   "at": "2026-12-23T21:33:59.542275Z"
+  },
+  "unread": 3
+ },
+ "GET /squads/1/plans": [
+  {
+   "id": 1,
+   "squad": {
+    "id": 1,
+    "name": "Goa Gang",
+    "emoji": "🏖️"
+   },
+   "title": "Beach day 🏖️",
+   "description": "",
+   "location": "Palolem, Goa",
+   "starts_at": "2026-12-23T22:23:59.178534Z",
+   "created_by": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "created_at": "2026-12-23T21:33:59.202627Z",
+   "repeat_weekly": true,
+   "poll": {
+    "question": "What time?",
+    "closes_at": null,
+    "closed": false,
+    "winner": null,
+    "options": [
+     {
+      "id": 1,
+      "label": "4 pm",
+      "votes": 0,
+      "voted": false,
+      "voters": []
+     },
+     {
+      "id": 2,
+      "label": "5 pm",
+      "votes": 2,
+      "voted": false,
+      "voters": [
+       3,
+       4
+      ]
+     },
+     {
+      "id": 3,
+      "label": "6 pm",
+      "votes": 0,
+      "voted": false,
+      "voters": []
+     }
+    ]
+   },
+   "rsvps": {
+    "in": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "maybe": [],
+    "out": []
+   },
+   "my_rsvp": "in",
+   "people": {
+    "1": {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null
+    },
+    "2": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    },
+    "3": {
+     "id": 3,
+     "username": "zoya",
+     "name": "Zoya",
+     "avatar": null
+    },
+    "4": {
+     "id": 4,
+     "username": "kabir",
+     "name": "Kabir",
+     "avatar": null
+    }
+   },
+   "checklist": [
+    {
+     "id": 1,
+     "text": "Speaker",
+     "done": false,
+     "claimed_by": null
+    },
+    {
+     "id": 2,
+     "text": "Snacks",
+     "done": false,
+     "claimed_by": null
+    }
+   ],
+   "photo_count": 3,
+   "spent_paise": 0
+  },
+  {
+   "id": 2,
+   "squad": {
+    "id": 1,
+    "name": "Goa Gang",
+    "emoji": "🏖️"
+   },
+   "title": "Football",
+   "description": "",
+   "location": "",
+   "starts_at": "2026-12-16T21:33:59.178534Z",
+   "created_by": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "created_at": "2026-12-16T21:33:59.178534Z",
+   "repeat_weekly": false,
+   "poll": {
+    "question": "Vote",
+    "closes_at": null,
+    "closed": false,
+    "winner": null,
+    "options": []
+   },
+   "rsvps": {
+    "in": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "maybe": [],
+    "out": []
+   },
+   "my_rsvp": "in",
+   "people": {
+    "1": {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null
+    },
+    "2": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    },
+    "3": {
+     "id": 3,
+     "username": "zoya",
+     "name": "Zoya",
+     "avatar": null
+    },
+    "4": {
+     "id": 4,
+     "username": "kabir",
+     "name": "Kabir",
+     "avatar": null
+    }
+   },
+   "checklist": [],
+   "photo_count": 0,
+   "spent_paise": 0
+  },
+  {
+   "id": 3,
+   "squad": {
+    "id": 1,
+    "name": "Goa Gang",
+    "emoji": "🏖️"
+   },
+   "title": "Football",
+   "description": "",
+   "location": "",
+   "starts_at": "2026-12-09T21:33:59.178534Z",
+   "created_by": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "created_at": "2026-12-09T21:33:59.178534Z",
+   "repeat_weekly": false,
+   "poll": {
+    "question": "Vote",
+    "closes_at": null,
+    "closed": false,
+    "winner": null,
+    "options": []
+   },
+   "rsvps": {
+    "in": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "maybe": [],
+    "out": []
+   },
+   "my_rsvp": "in",
+   "people": {
+    "1": {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null
+    },
+    "2": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    },
+    "3": {
+     "id": 3,
+     "username": "zoya",
+     "name": "Zoya",
+     "avatar": null
+    },
+    "4": {
+     "id": 4,
+     "username": "kabir",
+     "name": "Kabir",
+     "avatar": null
+    }
+   },
+   "checklist": [],
+   "photo_count": 0,
+   "spent_paise": 0
+  },
+  {
+   "id": 4,
+   "squad": {
+    "id": 1,
+    "name": "Goa Gang",
+    "emoji": "🏖️"
+   },
+   "title": "Football",
+   "description": "",
+   "location": "",
+   "starts_at": "2026-12-02T21:33:59.178534Z",
+   "created_by": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "created_at": "2026-12-02T21:33:59.178534Z",
+   "repeat_weekly": false,
+   "poll": {
+    "question": "Vote",
+    "closes_at": null,
+    "closed": false,
+    "winner": null,
+    "options": []
+   },
+   "rsvps": {
+    "in": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "maybe": [],
+    "out": []
+   },
+   "my_rsvp": "in",
+   "people": {
+    "1": {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null
+    },
+    "2": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    },
+    "3": {
+     "id": 3,
+     "username": "zoya",
+     "name": "Zoya",
+     "avatar": null
+    },
+    "4": {
+     "id": 4,
+     "username": "kabir",
+     "name": "Kabir",
+     "avatar": null
+    }
+   },
+   "checklist": [],
+   "photo_count": 0,
+   "spent_paise": 0
+  },
+  {
+   "id": 5,
+   "squad": {
+    "id": 1,
+    "name": "Goa Gang",
+    "emoji": "🏖️"
+   },
+   "title": "Manali trip ❄️",
+   "description": "",
+   "location": "",
+   "starts_at": "2025-12-23T21:33:59.178534Z",
+   "created_by": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "created_at": "2025-12-23T21:33:59.178534Z",
+   "repeat_weekly": false,
+   "poll": {
+    "question": "Vote",
+    "closes_at": null,
+    "closed": false,
+    "winner": null,
+    "options": []
+   },
+   "rsvps": {
+    "in": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "maybe": [],
+    "out": []
+   },
+   "my_rsvp": "in",
+   "people": {
+    "1": {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null
+    },
+    "2": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    },
+    "3": {
+     "id": 3,
+     "username": "zoya",
+     "name": "Zoya",
+     "avatar": null
+    },
+    "4": {
+     "id": 4,
+     "username": "kabir",
+     "name": "Kabir",
+     "avatar": null
+    }
+   },
+   "checklist": [],
+   "photo_count": 4,
+   "spent_paise": 0
+  }
+ ],
+ "GET /plans/upcoming": [
+  {
+   "id": 1,
+   "squad": {
+    "id": 1,
+    "name": "Goa Gang",
+    "emoji": "🏖️"
+   },
+   "title": "Beach day 🏖️",
+   "description": "",
+   "location": "Palolem, Goa",
+   "starts_at": "2026-12-23T22:23:59.178534Z",
+   "created_by": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "created_at": "2026-12-23T21:33:59.202627Z",
+   "repeat_weekly": true,
+   "poll": {
+    "question": "What time?",
+    "closes_at": null,
+    "closed": false,
+    "winner": null,
+    "options": [
+     {
+      "id": 1,
+      "label": "4 pm",
+      "votes": 0,
+      "voted": false,
+      "voters": []
+     },
+     {
+      "id": 2,
+      "label": "5 pm",
+      "votes": 2,
+      "voted": false,
+      "voters": [
+       3,
+       4
+      ]
+     },
+     {
+      "id": 3,
+      "label": "6 pm",
+      "votes": 0,
+      "voted": false,
+      "voters": []
+     }
+    ]
+   },
+   "rsvps": {
+    "in": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "maybe": [],
+    "out": []
+   },
+   "my_rsvp": "in",
+   "people": {
+    "1": {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null
+    },
+    "2": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    },
+    "3": {
+     "id": 3,
+     "username": "zoya",
+     "name": "Zoya",
+     "avatar": null
+    },
+    "4": {
+     "id": 4,
+     "username": "kabir",
+     "name": "Kabir",
+     "avatar": null
+    }
+   },
+   "checklist": [
+    {
+     "id": 1,
+     "text": "Speaker",
+     "done": false,
+     "claimed_by": null
+    },
+    {
+     "id": 2,
+     "text": "Snacks",
+     "done": false,
+     "claimed_by": null
+    }
+   ],
+   "photo_count": 3,
+   "spent_paise": 0
+  }
+ ],
+ "GET /plans/1": {
+  "id": 1,
+  "squad": {
+   "id": 1,
+   "name": "Goa Gang",
+   "emoji": "🏖️"
+  },
+  "title": "Beach day 🏖️",
+  "description": "",
+  "location": "Palolem, Goa",
+  "starts_at": "2026-12-23T22:23:59.178534Z",
+  "created_by": {
+   "id": 2,
+   "username": "meera",
+   "name": "Meera",
+   "avatar": null
+  },
+  "created_at": "2026-12-23T21:33:59.202627Z",
+  "repeat_weekly": true,
+  "poll": {
+   "question": "What time?",
+   "closes_at": null,
+   "closed": false,
+   "winner": null,
+   "options": [
+    {
+     "id": 1,
+     "label": "4 pm",
+     "votes": 0,
+     "voted": false,
+     "voters": []
+    },
+    {
+     "id": 2,
+     "label": "5 pm",
+     "votes": 2,
+     "voted": false,
+     "voters": [
+      3,
+      4
+     ]
+    },
+    {
+     "id": 3,
+     "label": "6 pm",
+     "votes": 0,
+     "voted": false,
+     "voters": []
+    }
+   ]
+  },
+  "rsvps": {
+   "in": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "maybe": [],
+   "out": []
+  },
+  "my_rsvp": "in",
+  "people": {
+   "1": {
+    "id": 1,
+    "username": "aarav",
+    "name": "Aarav",
+    "avatar": null
+   },
+   "2": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "3": {
+    "id": 3,
+    "username": "zoya",
+    "name": "Zoya",
+    "avatar": null
+   },
+   "4": {
+    "id": 4,
+    "username": "kabir",
+    "name": "Kabir",
+    "avatar": null
+   }
+  },
+  "checklist": [
+   {
+    "id": 1,
+    "text": "Speaker",
+    "done": false,
+    "claimed_by": null
+   },
+   {
+    "id": 2,
+    "text": "Snacks",
+    "done": false,
+    "claimed_by": null
+   }
+  ],
+  "photo_count": 3,
+  "spent_paise": 0
+ },
+ "GET /squads/1/expenses": [
+  {
+   "id": 2,
+   "description": "Cab",
+   "amount_paise": 90000,
+   "paid_by": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "plan_id": null,
+   "created_at": "2026-12-23T21:33:59.463195Z",
+   "shares": [
+    {
+     "user": {
+      "id": 1,
+      "username": "aarav",
+      "name": "Aarav",
+      "avatar": null
+     },
+     "amount_paise": 22500
+    },
+    {
+     "user": {
+      "id": 2,
+      "username": "meera",
+      "name": "Meera",
+      "avatar": null
+     },
+     "amount_paise": 22500
+    },
+    {
+     "user": {
+      "id": 3,
+      "username": "zoya",
+      "name": "Zoya",
+      "avatar": null
+     },
+     "amount_paise": 22500
+    },
+    {
+     "user": {
+      "id": 4,
+      "username": "kabir",
+      "name": "Kabir",
+      "avatar": null
+     },
+     "amount_paise": 22500
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "description": "Dinner",
+   "amount_paise": 240000,
+   "paid_by": {
+    "id": 1,
+    "username": "aarav",
+    "name": "Aarav",
+    "avatar": null
+   },
+   "plan_id": null,
+   "created_at": "2026-12-23T21:33:59.438422Z",
+   "shares": [
+    {
+     "user": {
+      "id": 1,
+      "username": "aarav",
+      "name": "Aarav",
+      "avatar": null
+     },
+     "amount_paise": 60000
+    },
+    {
+     "user": {
+      "id": 2,
+      "username": "meera",
+      "name": "Meera",
+      "avatar": null
+     },
+     "amount_paise": 60000
+    },
+    {
+     "user": {
+      "id": 3,
+      "username": "zoya",
+      "name": "Zoya",
+      "avatar": null
+     },
+     "amount_paise": 60000
+    },
+    {
+     "user": {
+      "id": 4,
+      "username": "kabir",
+      "name": "Kabir",
+      "avatar": null
+     },
+     "amount_paise": 60000
+    }
+   ]
+  }
+ ],
+ "GET /squads/1/balances": {
+  "my_net_paise": 157500,
+  "total_paise": 330000,
+  "my_share_paise": 82500,
+  "members": [
+   {
+    "user": {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null
+    },
+    "net_paise": 157500
+   },
+   {
+    "user": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    },
+    "net_paise": 7500
+   },
+   {
+    "user": {
+     "id": 3,
+     "username": "zoya",
+     "name": "Zoya",
+     "avatar": null
+    },
+    "net_paise": -82500
+   },
+   {
+    "user": {
+     "id": 4,
+     "username": "kabir",
+     "name": "Kabir",
+     "avatar": null
+    },
+    "net_paise": -82500
+   }
+  ],
+  "debts": [
+   {
+    "from": {
+     "id": 3,
+     "username": "zoya",
+     "name": "Zoya",
+     "avatar": null
+    },
+    "to": {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null
+    },
+    "amount_paise": 82500,
+    "upi_link": null
+   },
+   {
+    "from": {
+     "id": 4,
+     "username": "kabir",
+     "name": "Kabir",
+     "avatar": null
+    },
+    "to": {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null
+    },
+    "amount_paise": 75000,
+    "upi_link": null
+   },
+   {
+    "from": {
+     "id": 4,
+     "username": "kabir",
+     "name": "Kabir",
+     "avatar": null
+    },
+    "to": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    },
+    "amount_paise": 7500,
+    "upi_link": null
+   }
+  ]
+ },
+ "GET /plans/1/media": [
+  {
+   "id": 3,
+   "url": "/media/dumps/1/a785d4cfa9fb43efb34ce6683a95c043.jpg",
+   "thumb": "/media/dumps/1/a785d4cfa9fb43efb34ce6683a95c043_t.jpg",
+   "kind": "photo",
+   "width": 900,
+   "height": 1100,
+   "uploader": {
+    "id": 3,
+    "username": "zoya",
+    "name": "Zoya",
+    "avatar": null
+   },
+   "created_at": "2026-12-23T21:33:59.419064Z",
+   "is_mine": false
+  },
+  {
+   "id": 2,
+   "url": "/media/dumps/1/88321c0d78184af49aba34caaae8d864.jpg",
+   "thumb": "/media/dumps/1/88321c0d78184af49aba34caaae8d864_t.jpg",
+   "kind": "photo",
+   "width": 900,
+   "height": 1100,
+   "uploader": {
+    "id": 3,
+    "username": "zoya",
+    "name": "Zoya",
+    "avatar": null
+   },
+   "created_at": "2026-12-23T21:33:59.389830Z",
+   "is_mine": false
+  },
+  {
+   "id": 1,
+   "url": "/media/dumps/1/b13768ec00484d5eb175be44aff892f7.jpg",
+   "thumb": "/media/dumps/1/b13768ec00484d5eb175be44aff892f7_t.jpg",
+   "kind": "photo",
+   "width": 900,
+   "height": 1100,
+   "uploader": {
+    "id": 3,
+    "username": "zoya",
+    "name": "Zoya",
+    "avatar": null
+   },
+   "created_at": "2026-12-23T21:33:59.357598Z",
+   "is_mine": false
+  }
+ ],
+ "GET /squads/1/messages": {
+  "messages": [
+   {
+    "id": 1,
+    "squad_id": 1,
+    "user": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    },
+    "text": "who is bringing the speaker?",
+    "image": null,
+    "reply_to": null,
+    "pinned": false,
+    "reactions": {},
+    "created_at": "2026-12-23T21:33:59.501738Z"
+   },
+   {
+    "id": 2,
+    "squad_id": 1,
+    "user": {
+     "id": 3,
+     "username": "zoya",
+     "name": "Zoya",
+     "avatar": null
+    },
+    "text": "me!! 🔊",
+    "image": null,
+    "reply_to": null,
+    "pinned": false,
+    "reactions": {},
+    "created_at": "2026-12-23T21:33:59.524358Z"
+   },
+   {
+    "id": 3,
+    "squad_id": 1,
+    "user": {
+     "id": 4,
+     "username": "kabir",
+     "name": "Kabir",
+     "avatar": null
+    },
+    "text": "@aarav pick me up at 4",
+    "image": null,
+    "reply_to": null,
+    "pinned": false,
+    "reactions": {},
+    "created_at": "2026-12-23T21:33:59.542275Z"
+   }
+  ],
+  "read_up_to": {
+   "1": 0,
+   "2": 1,
+   "3": 2,
+   "4": 3
+  },
+  "pinned": []
+ },
+ "GET /notifications": [
+  {
+   "id": 43,
+   "kind": "reminder",
+   "title": "⏰ Beach day 🏖️ starts soon",
+   "body": "Palolem, Goa",
+   "data": {
+    "screen": "plan",
+    "plan_id": 1
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:34:56.336884Z"
+  },
+  {
+   "id": 40,
+   "kind": "dump",
+   "title": "Meera added 4 photos 📸",
+   "body": "Manali trip ❄️",
+   "data": {
+    "screen": "dump",
+    "plan_id": 5
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:59.723190Z"
+  },
+  {
+   "id": 37,
+   "kind": "fun_poll",
+   "title": "Zoya asks 👀",
+   "body": "Who's most likely to miss the train?",
+   "data": {
+    "screen": "squad",
+    "squad_id": 1,
+    "tab": 3
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:59.585162Z"
+  },
+  {
+   "id": 34,
+   "kind": "message",
+   "title": "🏖️ Goa Gang",
+   "body": "Kabir: @aarav pick me up at 4",
+   "data": {
+    "screen": "chat",
+    "squad_id": 1
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:59.555482Z"
+  },
+  {
+   "id": 33,
+   "kind": "mention",
+   "title": "Kabir mentioned you in Goa Gang",
+   "body": "@aarav pick me up at 4",
+   "data": {
+    "screen": "chat",
+    "squad_id": 1
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:59.550195Z"
+  },
+  {
+   "id": 30,
+   "kind": "message",
+   "title": "🏖️ Goa Gang",
+   "body": "Zoya: me!! 🔊",
+   "data": {
+    "screen": "chat",
+    "squad_id": 1
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:59.531384Z"
+  },
+  {
+   "id": 27,
+   "kind": "message",
+   "title": "🏖️ Goa Gang",
+   "body": "Meera: who is bringing the speaker?",
+   "data": {
+    "screen": "chat",
+    "squad_id": 1
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:59.511370Z"
+  },
+  {
+   "id": 24,
+   "kind": "expense",
+   "title": "You owe Meera ₹225",
+   "body": "Cab",
+   "data": {
+    "screen": "money",
+    "squad_id": 1
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:59.467947Z"
+  },
+  {
+   "id": 18,
+   "kind": "dump",
+   "title": "Zoya added 1 photo 📸",
+   "body": "Beach day 🏖️",
+   "data": {
+    "screen": "dump",
+    "plan_id": 1
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:59.424373Z"
+  },
+  {
+   "id": 15,
+   "kind": "dump",
+   "title": "Zoya added 1 photo 📸",
+   "body": "Beach day 🏖️",
+   "data": {
+    "screen": "dump",
+    "plan_id": 1
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:59.394916Z"
+  },
+  {
+   "id": 12,
+   "kind": "dump",
+   "title": "Zoya added 1 photo 📸",
+   "body": "Beach day 🏖️",
+   "data": {
+    "screen": "dump",
+    "plan_id": 1
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:59.362343Z"
+  },
+  {
+   "id": 9,
+   "kind": "plan_new",
+   "title": "New plan in Goa Gang 🏖️",
+   "body": "Meera: Beach day 🏖️",
+   "data": {
+    "screen": "plan",
+    "plan_id": 1
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:59.215222Z"
+  },
+  {
+   "id": 4,
+   "kind": "squad_join",
+   "title": "Kabir joined Goa Gang 🏖️",
+   "body": "",
+   "data": {
+    "screen": "squad",
+    "squad_id": 1
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:59.034129Z"
+  },
+  {
+   "id": 2,
+   "kind": "squad_join",
+   "title": "Zoya joined Goa Gang 🏖️",
+   "body": "",
+   "data": {
+    "screen": "squad",
+    "squad_id": 1
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:59.017264Z"
+  },
+  {
+   "id": 1,
+   "kind": "squad_join",
+   "title": "Meera joined Goa Gang 🏖️",
+   "body": "",
+   "data": {
+    "screen": "squad",
+    "squad_id": 1
+   },
+   "read": false,
+   "created_at": "2026-12-23T21:33:58.997835Z"
+  }
+ ],
+ "GET /notifications/unread-count": {
+  "count": 15
+ },
+ "GET /squads/1/fun": {
+  "streak": 3,
+  "longest_streak": 3,
+  "hangouts": 4,
+  "badges": [
+   {
+    "emoji": "🗺️",
+    "title": "The Planner",
+    "why": "Made the most plans",
+    "user": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    }
+   },
+   {
+    "emoji": "🤝",
+    "title": "Ride or Die",
+    "why": "Showed up the most",
+    "user": {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null
+    }
+   },
+   {
+    "emoji": "📸",
+    "title": "Paparazzi",
+    "why": "Added the most photos",
+    "user": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    }
+   },
+   {
+    "emoji": "💬",
+    "title": "Chatterbox",
+    "why": "Sent the most messages",
+    "user": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    }
+   },
+   {
+    "emoji": "💸",
+    "title": "The Bank",
+    "why": "Paid for the most",
+    "user": {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null
+    }
+   }
+  ],
+  "leaderboard": [
+   {
+    "user": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    },
+    "points": 79
+   },
+   {
+    "user": {
+     "id": 3,
+     "username": "zoya",
+     "name": "Zoya",
+     "avatar": null
+    },
+    "points": 27
+   },
+   {
+    "user": {
+     "id": 4,
+     "username": "kabir",
+     "name": "Kabir",
+     "avatar": null
+    },
+    "points": 21
+   },
+   {
+    "user": {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null
+    },
+    "points": 20
+   }
+  ]
+ },
+ "GET /squads/1/fun-polls": [
+  {
+   "id": 1,
+   "question": "Who's most likely to miss the train?",
+   "created_at": "2026-12-23T21:33:59.576994Z",
+   "total": 1,
+   "my_vote": null,
+   "can_delete": false,
+   "people": [
+    {
+     "id": 1,
+     "username": "aarav",
+     "name": "Aarav",
+     "avatar": null,
+     "votes": null
+    },
+    {
+     "id": 4,
+     "username": "kabir",
+     "name": "Kabir",
+     "avatar": null,
+     "votes": null
+    },
+    {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null,
+     "votes": null
+    },
+    {
+     "id": 3,
+     "username": "zoya",
+     "name": "Zoya",
+     "avatar": null,
+     "votes": null
+    }
+   ]
+  }
+ ],
+ "GET /squads/1/wrapped": {
+  "year": 2026,
+  "squad": {
+   "id": 1,
+   "name": "Goa Gang",
+   "emoji": "🏖️"
+  },
+  "members": 4,
+  "hangouts": 3,
+  "photos": 7,
+  "messages": 3,
+  "spent_paise": 330000,
+  "longest_streak": 3,
+  "busiest_month": 12,
+  "top_emoji": null,
+  "top_planner": {
+   "user": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "count": 4
+  },
+  "top_showed_up": {
+   "user": {
+    "id": 1,
+    "username": "aarav",
+    "name": "Aarav",
+    "avatar": null
+   },
+   "count": 3
+  },
+  "top_photos": {
+   "user": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "count": 4
+  },
+  "top_chat": {
+   "user": {
+    "id": 2,
+    "username": "meera",
+    "name": "Meera",
+    "avatar": null
+   },
+   "count": 1
+  },
+  "pictures": [
+   "/media/dumps/1/88321c0d78184af49aba34caaae8d864_t.jpg",
+   "/media/dumps/1/b13768ec00484d5eb175be44aff892f7_t.jpg",
+   "/media/dumps/5/4f8bcd3850a148018cb11c1bf44d351d_t.jpg",
+   "/media/dumps/1/a785d4cfa9fb43efb34ce6683a95c043_t.jpg",
+   "/media/dumps/5/d5995f0a4618434aaace82614fc40743_t.jpg",
+   "/media/dumps/5/ded10dc319de4ff082569d34f2a3bac3_t.jpg"
+  ]
+ },
+ "GET /memories": [
+  {
+   "plan_id": 5,
+   "title": "Manali trip ❄️",
+   "years": 1,
+   "squad": "🏖️ Goa Gang",
+   "pictures": [
+    "/media/dumps/5/e61d9f794c46414a8e85d6c559c3e5d8_t.jpg",
+    "/media/dumps/5/ded10dc319de4ff082569d34f2a3bac3_t.jpg",
+    "/media/dumps/5/d5995f0a4618434aaace82614fc40743_t.jpg",
+    "/media/dumps/5/4f8bcd3850a148018cb11c1bf44d351d_t.jpg"
+   ]
+  }
+ ],
+ "GET /discover/deals": [],
+ "GET /blocks": [],
+ "GET /plans/1/locations": {
+  "open": true,
+  "people": [
+   {
+    "user": {
+     "id": 2,
+     "username": "meera",
+     "name": "Meera",
+     "avatar": null
+    },
+    "lat": 15.01,
+    "lon": 74.02,
+    "updated_at": "2026-12-23T21:33:59.635859Z"
+   }
+  ]
+ },
+ "GET /config": {
+  "features": {
+   "discover": true,
+   "fun": true,
+   "wrapped": true,
+   "live_location": true
+  },
+  "plus": {
+   "active": true,
+   "until": null,
+   "billing_on": false,
+   "price_paise": 4900,
+   "days": 30
+  }
+ }
+}

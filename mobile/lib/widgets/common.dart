@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
+import '../core/device.dart';
 import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
@@ -359,7 +361,8 @@ class _LogoPainter extends CustomPainter {
 class NetImage extends StatelessWidget {
   final String? path;
   final BoxFit fit;
-  const NetImage(this.path, {super.key, this.fit = BoxFit.cover});
+  final int columns; // how many sit side by side, so small tiles use less memory
+  const NetImage(this.path, {super.key, this.fit = BoxFit.cover, this.columns = 1});
 
   @override
   Widget build(BuildContext context) {
@@ -369,6 +372,8 @@ class NetImage extends StatelessWidget {
     return Image.network(
       url,
       fit: fit,
+      // Full-screen photos (contain) keep their detail for zooming, except on phones short of memory.
+      cacheWidth: kIsWeb || (fit == BoxFit.contain && Device.power != Power.light) ? null : Device.photoWidth(context, columns),
       frameBuilder: (_, child, frame, sync) => sync
           ? child
           : AnimatedOpacity(opacity: frame == null ? 0.0 : 1.0, duration: Motion.s.d(350), curve: Curves.easeOut, child: child),
