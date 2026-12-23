@@ -157,11 +157,9 @@ class _MoneyViewState extends State<MoneyView> with AutomaticKeepAliveClientMixi
                       style: TextStyle(color: myNet < 0 ? C.spark : Colors.white, fontFamily: 'Display', fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: -1.5),
                     ),
                     const SizedBox(height: 14),
-                    Row(children: [
+                    Wrap(spacing: 22, runSpacing: 10, children: [
                       _miniStat(rupees(b['total_paise'] as int), 'group total'),
-                      const SizedBox(width: 22),
                       _miniStat(rupees(b['my_share_paise'] as int), 'your share'),
-                      const SizedBox(width: 22),
                       _miniStat('${_members.length}', 'people'),
                     ]),
                   ]),

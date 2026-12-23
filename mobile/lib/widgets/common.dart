@@ -177,7 +177,7 @@ class Chip2 extends StatelessWidget {
         decoration: BoxDecoration(color: bg ?? C.cloud, borderRadius: BorderRadius.circular(9)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 14, color: fg ?? C.sub), const SizedBox(width: 5)],
-          Text(text, style: TextStyle(color: fg ?? C.sub, fontSize: 12, fontWeight: FontWeight.w700)),
+          Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg ?? C.sub, fontSize: 12, fontWeight: FontWeight.w700))),
         ]),
       );
 }
@@ -241,10 +241,14 @@ class PillButton extends StatelessWidget {
             duration: Motion.s.d(200),
             child: busy
                 ? const SizedBox(key: ValueKey('busy'), width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-                : Row(key: ValueKey(label), mainAxisSize: MainAxisSize.min, children: [
+                // Long labels shrink a little instead of running over the edge.
+                : FittedBox(
+                    key: ValueKey(label),
+                    fit: BoxFit.scaleDown,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
                     if (icon != null) ...[Icon(icon, color: Colors.white, size: 20), const SizedBox(width: 8)],
                     Text(tr(label), style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
-                  ]),
+                  ])),
           ),
         ),
       ),

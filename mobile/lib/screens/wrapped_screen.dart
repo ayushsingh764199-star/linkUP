@@ -135,7 +135,15 @@ class _WrappedScreenState extends State<WrappedScreen> {
                 padding: const EdgeInsets.fromLTRB(28, 80, 28, 110),
                 child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('$_year', style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 16)),
-                  const Spacer(),
+                  // On short or sideways phones the whole card shrinks to fit.
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (_, box) => FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.bottomLeft,
+                        child: SizedBox(
+                          width: box.maxWidth,
+                          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   PopIn(key: ValueKey('e$_page$_year'), child: Text(emoji, style: const TextStyle(fontSize: 72))),
                   const SizedBox(height: 18),
                   FittedBox(
@@ -151,6 +159,11 @@ class _WrappedScreenState extends State<WrappedScreen> {
                         ClipRRect(borderRadius: BorderRadius.circular(18), child: SizedBox(width: 92, height: 92, child: NetImage(p))),
                     ]),
                   ],
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 26),
                   Text('linkup', style: TextStyle(fontFamily: 'Display', color: ink, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -.4)),
                 ]),
