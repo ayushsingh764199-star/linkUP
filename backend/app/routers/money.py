@@ -2,14 +2,16 @@
 
 All amounts are paise (integers). ₹250.50 = 25050.
 """
+import csv
+import io
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..common import get_or_404, iso, member_ids, notify, require_member, user_brief
+from ..common import get_or_404, has_plus, iso, member_ids, notify, require_member, user_brief
 from ..database import get_db
 from ..models import Expense, ExpenseShare, Plan, Settlement, User
 from ..realtime import hub
@@ -106,6 +108,31 @@ def list_expenses(squad_id: int, plan_id: int | None = None, me: User = Depends(
     rows = list(db.scalars(q.order_by(Expense.id.desc()).limit(200)))
     users = users_by_id(db, [x for e in rows for x in (e.paid_by, *[s.user_id for s in e.shares])])
     return [expense_json(e, users) for e in rows]
+
+
+def cell(text: str) -> str:
+    """Excel runs text starting with = + - @ as a formula. A quote in front stops that."""
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
+@router.get("/squads/{squad_id}/expenses.csv")
+def expense_report(squad_id: int, me: User = Depends(current_user), db: Session = Depends(get_db)):
+    """LinkUp+: every expense and each person's share, for Excel or Google Sheets."""
+    require_member(db, squad_id, me)
+    if not has_plus(db, me.id):
+        raise HTTPException(402, "Expense reports are part of LinkUp+")
+    rows = list(db.scalars(select(Expense).where(Expense.squad_id == squad_id).order_by(Expense.id)))
+    users = users_by_id(db, member_ids(db, squad_id) + [x for e in rows for x in (e.paid_by, *[s.user_id for s in e.shares])])
+    people = sorted(users.values(), key=lambda u: u.name.lower())
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["Date", "What", "Paid by", "Total (INR)"] + [cell(u.name) for u in people])
+    for e in rows:
+        share = {s.user_id: s.amount_paise for s in e.shares}
+        w.writerow([e.created_at.date().isoformat(), cell(e.description), cell(users[e.paid_by].name), f"{e.amount_paise / 100:.2f}"]
+                   + [f"{share.get(u.id, 0) / 100:.2f}" for u in people])
+    return Response("\ufeff" + out.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="linkup-expenses-{squad_id}.csv"'})
 
 
 @router.delete("/expenses/{expense_id}")

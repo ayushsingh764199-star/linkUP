@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
+import '../core/lang.dart';
 import '../widgets/common.dart';
 import '../widgets/post_card.dart';
 
@@ -29,8 +30,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F9FF),
-      appBar: AppBar(title: const Text('Post', style: TextStyle(fontWeight: FontWeight.w800)), backgroundColor: const Color(0xFFF4F9FF)),
+      backgroundColor: C.tint,
+      appBar: AppBar(title: Text(tr('Post'), style: TextStyle(fontWeight: FontWeight.w800)), backgroundColor: C.tint),
       body: _error != null
           ? Center(child: Text(_error!))
           : _post == null

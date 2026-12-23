@@ -6,9 +6,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..common import get_or_404, iso, member_ids, membership, notify, require_member, user_brief
+from ..common import get_or_404, has_plus, iso, member_ids, membership, notify, require_member, user_brief
+from ..config import FREE_SQUAD_SIZE, PLUS_SQUAD_SIZE
 from ..database import get_db
-from ..models import Membership, Message, Plan, Squad, User
+from ..models import Membership, Message, Plan, Squad, SquadExtra, User
 from ..realtime import hub
 from ..security import current_user
 
@@ -31,6 +32,7 @@ def squad_json(db: Session, s: Squad, me: User) -> dict:
     ids = [m.user_id for m in s.members]
     return {
         "id": s.id, "name": s.name, "emoji": s.emoji, "invite_code": s.invite_code,
+        "color": (db.get(SquadExtra, s.id) or SquadExtra(color="blue")).color,
         "members": [{**user_brief(m.user), "role": m.role} for m in s.members],
         "online": hub.online(ids),
         "my_role": mine.role if mine else None, "muted": mine.muted if mine else False,
@@ -53,6 +55,7 @@ class SquadUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=60)
     emoji: str | None = Field(default=None, max_length=8)
     muted: bool | None = None
+    color: str | None = Field(default=None, pattern="^(blue|violet|sunset|mint|rose)$")
 
 
 @router.post("", status_code=201)
@@ -78,6 +81,9 @@ def join(body: JoinIn, me: User = Depends(current_user), db: Session = Depends(g
     if not s:
         raise HTTPException(404, "No squad with that code")
     if not membership(db, s.id, me.id):
+        limit = PLUS_SQUAD_SIZE if any(has_plus(db, m.user_id) for m in s.members if m.role == "admin") else FREE_SQUAD_SIZE
+        if len(s.members) >= limit:
+            raise HTTPException(409, f"This squad is full ({limit} people)")
         others = member_ids(db, s.id, skip_muted=True)
         s.members.append(Membership(user_id=me.id))
         db.commit()
@@ -96,12 +102,18 @@ def get_squad(squad_id: int, me: User = Depends(current_user), db: Session = Dep
 def update(squad_id: int, body: SquadUpdate, me: User = Depends(current_user), db: Session = Depends(get_db)):
     m = require_member(db, squad_id, me)
     s = db.get(Squad, squad_id)
-    if (body.name is not None or body.emoji is not None) and m.role != "admin":
-        raise HTTPException(403, "Only admins can rename the squad")
+    if (body.name is not None or body.emoji is not None or body.color is not None) and m.role != "admin":
+        raise HTTPException(403, "Only admins can change the squad")
     if body.name is not None:
         s.name = body.name.strip()
     if body.emoji is not None:
         s.emoji = body.emoji.strip() or s.emoji
+    if body.color is not None:
+        x = db.get(SquadExtra, squad_id)
+        if x:
+            x.color = body.color
+        else:
+            db.add(SquadExtra(squad_id=squad_id, color=body.color))
     if body.muted is not None:
         m.muted = body.muted
     db.commit()

@@ -8,7 +8,11 @@ name: CI
 on:
   push:
     branches: [main]
+  pull_request: # checks run before a change reaches main
   workflow_dispatch: # adds a "Run workflow" button in the Actions tab
+
+permissions:
+  contents: read # jobs get more only where they need it
 
 jobs:
   backend:
@@ -25,6 +29,12 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
       - run: pytest -v
+      # Known security holes in the libraries we use. Shown as a warning, so a new report about
+      # a library can't block an urgent fix. CVE-2026-137940 needs TIFF files + ImageMath: we use neither.
+      - name: Security check of libraries
+        run: |
+          pip install -q pip-audit
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940 || echo "::warning::A library has a known security problem, see this step's log"
       - name: Docker image builds
         run: docker build -t linkup-backend:test .
 
@@ -75,6 +85,10 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           grep -q 'android.permission.INTERNET' $M || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
           grep -q 'usesCleartextTraffic' $M || sed -i 's#<application#<application android:usesCleartextTraffic="true"#' $M
+          # Live location (only asked for when someone taps "Share my location" or "Near me").
+          grep -q 'ACCESS_FINE_LOCATION' $M || sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <application#' $M
+          # Keep app data (like the saved login) out of phone backups.
+          grep -q 'allowBackup' $M || sed -i 's#<application#<application android:allowBackup="false"#' $M
           sed -i 's#android:label="linkup"#android:label="LinkUp"#' $M
 
       # Android's optional "lint vital" checker crashes on a Google library file
@@ -130,11 +144,12 @@ jobs:
           cache: true
       - run: flutter create . --project-name linkup --platforms web
       - run: flutter pub get
-      - run: flutter build web --release --base-href /app/
+      - run: flutter build web --release --base-href /app/ --no-web-resources-cdn # nothing loaded from other sites
       - uses: peaceiris/actions-gh-pages@v4
+        if: github.event_name != 'pull_request'
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: web-build
+          publish_branch: ${{ github.ref == 'refs/heads/main' && 'web-build' || 'web-preview' }}
           publish_dir: mobile/build/web
           force_orphan: true
 

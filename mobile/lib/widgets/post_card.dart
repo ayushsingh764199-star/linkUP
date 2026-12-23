@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/format.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
@@ -9,6 +10,7 @@ import '../screens/comments_sheet.dart';
 import '../screens/photo_viewer.dart';
 import '../screens/profile_screen.dart';
 import 'common.dart';
+import 'report.dart';
 
 /// A feed post: header, fanned photo stack (like the design), caption, like/comment pills.
 /// Double-tap the photo to like it — big heart + particles.
@@ -91,7 +93,7 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
       builder: (ctx) => SafeArea(
         child: ListTile(
           leading: const Icon(Icons.delete_outline_rounded, color: C.heart),
-          title: const Text('Delete post', style: TextStyle(color: C.heart, fontWeight: FontWeight.w700)),
+          title: Text(tr('Delete post'), style: TextStyle(color: C.heart, fontWeight: FontWeight.w700)),
           onTap: () => Navigator.pop(ctx, true),
         ),
       ),
@@ -124,10 +126,11 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(author['name'] as String, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-              Text('@${author['username']} · ${timeAgo(p['created_at'])}', style: const TextStyle(fontSize: 12, color: C.muted)),
+              Text('@${author['username']} · ${timeAgo(p['created_at'])}', style: TextStyle(fontSize: 12, color: C.muted)),
             ]),
           ),
-          if (p['is_mine'] == true) RoundButton(Icons.more_horiz_rounded, tooltip: 'Post options', onTap: _menu, size: 38),
+          RoundButton(Icons.more_horiz_rounded, tooltip: 'Post options', size: 38,
+              onTap: p['is_mine'] == true ? _menu : () => reportOrBlock(context, 'post', p['id'] as int, author, onBlocked: widget.onDeleted)),
         ]),
         const SizedBox(height: 14),
         GestureDetector(
@@ -144,7 +147,7 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
         ),
         if ((p['caption'] as String).isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(p['caption'] as String, style: const TextStyle(fontSize: 14, height: 1.5, color: C.sub)),
+          Text(p['caption'] as String, style: TextStyle(fontSize: 14, height: 1.5, color: C.sub)),
         ],
         const SizedBox(height: 12),
         Row(children: [
@@ -161,7 +164,7 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
                   curve: Motion.s.springy ? Curves.elasticOut : Curves.easeOut,
                   builder: (_, s, child) => Transform.scale(scale: s, child: child),
                   child: Icon(p['liked'] == true ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                      size: 19, color: p['liked'] == true ? C.heart : C.night),
+                      size: 19, color: p['liked'] == true ? C.heart : C.ink),
                 ),
               ),
               const SizedBox(width: 6),
@@ -189,11 +192,11 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
               child: Container(
                 height: 40,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(color: const Color(0xFFF2F7FD), borderRadius: BorderRadius.circular(99)),
-                child: const Row(children: [
+                decoration: BoxDecoration(color: C.field, borderRadius: BorderRadius.circular(99)),
+                child: Row(children: [
                   Icon(Icons.sentiment_satisfied_alt_rounded, size: 16, color: C.muted),
                   SizedBox(width: 6),
-                  Text('Comment…', style: TextStyle(fontSize: 12, color: C.muted)),
+                  Text(tr('Comment…'), style: TextStyle(fontSize: 12, color: C.muted)),
                 ]),
               ),
             ),
@@ -264,7 +267,7 @@ class _Fan extends StatelessWidget {
               width: 228,
               height: 228,
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30)),
+              decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(30)),
               child: _tile(media.first, hero: true),
             )),
             Positioned(

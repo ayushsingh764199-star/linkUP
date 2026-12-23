@@ -9,11 +9,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..common import get_or_404, iso, member_ids, membership, notify, require_member, user_brief
+from ..common import get_or_404, hidden_from, iso, member_ids, membership, notify, require_member, user_brief
 from ..database import SessionLocal, get_db
 from ..models import Membership, Message, Reaction, Squad, User
 from ..realtime import hub
-from ..security import current_user, user_id_from_token
+from ..security import current_user, is_banned, user_from_token
 from ..storage import save_upload, url
 
 router = APIRouter(tags=["chat"])
@@ -34,13 +34,15 @@ def message_json(db: Session, m: Message) -> dict:
 def history(squad_id: int, before_id: int | None = None, limit: int = 40,
             me: User = Depends(current_user), db: Session = Depends(get_db)):
     require_member(db, squad_id, me)
-    q = select(Message).where(Message.squad_id == squad_id)
+    hidden = hidden_from(db, me.id)
+    q = select(Message).where(Message.squad_id == squad_id, Message.user_id.not_in(hidden))
     if before_id:
         q = q.where(Message.id < before_id)
     rows = list(db.scalars(q.order_by(Message.id.desc()).limit(min(limit, 100))))
     rows.reverse()  # oldest first, like a chat screen
     reads = {m.user_id: m.last_read_id for m in db.scalars(select(Membership).where(Membership.squad_id == squad_id))}
-    pinned = db.scalars(select(Message).where(Message.squad_id == squad_id, Message.pinned.is_(True))
+    pinned = db.scalars(select(Message).where(Message.squad_id == squad_id, Message.pinned.is_(True),
+                                               Message.user_id.not_in(hidden))
                         .order_by(Message.id.desc()).limit(5))
     return {"messages": [message_json(db, m) for m in rows], "read_up_to": reads,
             "pinned": [message_json(db, m) for m in pinned]}
@@ -58,7 +60,8 @@ def _post(db: Session, squad_id: int, me: User, text: str, image: str | None, re
     mine.last_read_id = m.id
     db.commit()
     data = message_json(db, m)
-    everyone = member_ids(db, squad_id)
+    hidden = hidden_from(db, me.id)
+    everyone = [u for u in member_ids(db, squad_id) if u not in hidden]
     hub.publish(everyone, {"type": "message", "message": data})
 
     squad = db.get(Squad, squad_id)
@@ -152,28 +155,43 @@ def mark_read(squad_id: int, body: ReadIn, me: User = Depends(current_user), db:
 
 
 @router.websocket("/ws")
-async def websocket(ws: WebSocket, token: str = ""):
-    """The app connects once to ws://.../ws?token=<login token> and keeps it open.
+async def websocket(ws: WebSocket):
+    """The app connects once and keeps the connection open. Its first message must be
+    {"type":"auth","token":"<login token>"}. The token is not in the address, because
+    addresses end up in server logs.
     It can send {"type":"typing","squad_id":3}; the server pushes events back."""
-    uid = user_id_from_token(token)
+    await ws.accept()
+    try:
+        first = json.loads(await asyncio.wait_for(ws.receive_text(), 10))
+        token = str(first.get("token", "")) if first.get("type") == "auth" else ""
+    except (asyncio.TimeoutError, ValueError, AttributeError, KeyError):
+        token = ""
+    except WebSocketDisconnect:
+        return
+    with SessionLocal() as db:
+        user = user_from_token(db, token) if token else None
+        uid = user.id if user and not is_banned(db, user.id) else None
     if not uid:
         await ws.close(code=4401)
         return
-    await hub.connect(uid, ws)
+    hub.add(uid, ws)
     try:
+        await ws.send_text('{"type":"ready"}')
         while True:
             raw = await ws.receive_text()
+            if len(raw) > 2000:
+                continue
             try:
                 event = json.loads(raw)
-            except ValueError:
+                squad_id = int(event.get("squad_id") or 0)
+            except (ValueError, TypeError, AttributeError):
                 continue
             if event.get("type") == "typing":
-                squad_id = int(event.get("squad_id", 0))
                 with SessionLocal() as db:
                     if not membership(db, squad_id, uid):
                         continue
                     user = db.get(User, uid)
-                    others = [u for u in member_ids(db, squad_id) if u != uid]
+                    others = [u for u in member_ids(db, squad_id) if u != uid and u not in hidden_from(db, uid)]
                     payload = {"type": "typing", "squad_id": squad_id, "user": user_brief(user)}
                 await hub._send(others, payload)
             elif event.get("type") == "ping":

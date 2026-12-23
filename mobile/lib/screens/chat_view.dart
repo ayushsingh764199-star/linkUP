@@ -7,10 +7,13 @@ import 'package:image_picker/image_picker.dart';
 import '../core/api.dart';
 import '../core/live.dart';
 import '../core/session.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
+import '../motion/extras.dart';
 import '../motion/motion.dart';
 import '../widgets/common.dart';
+import '../widgets/report.dart';
 import 'photo_viewer.dart';
 
 /// Squad chat. Live over the WebSocket: new bubbles scale up from the sender's side,
@@ -30,6 +33,7 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
   final Map<int, (Map<String, dynamic>, Timer)> _typing = {};
   final _text = TextEditingController();
   final _scroll = ScrollController();
+  final _rain = GlobalKey<EmojiRainState>();
   Map<String, dynamic>? _replyTo;
   bool _loading = true, _loadingOlder = false, _noMore = false, _sending = false;
   StreamSubscription? _sub;
@@ -109,18 +113,29 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
         final m = Map<String, dynamic>.from(e['message'] as Map);
         if (m['squad_id'] != _squadId || _msgs.any((x) => x['id'] == m['id'])) return;
         final userId = (m['user'] as Map)['id'] as int;
+        if (Session.hidden.contains(userId)) return;
         setState(() {
           _msgs.add(m);
           _fresh.add(m['id'] as int);
           _typing.remove(userId)?.$2.cancel();
         });
-        if (userId != Session.myId) _markRead();
+        if (userId != Session.myId) {
+          _markRead();
+          _rainFor(m);
+        }
       case 'message_updated':
         final m = Map<String, dynamic>.from(e['message'] as Map);
         if (m['squad_id'] != _squadId) return;
         setState(() {
           final i = _msgs.indexWhere((x) => x['id'] == m['id']);
-          if (i >= 0) _msgs[i] = m;
+          if (i >= 0) {
+            // A new reaction floats up for everyone who has the chat open.
+            final before = _msgs[i]['reactions'] as Map, after = m['reactions'] as Map;
+            for (final e in after.entries) {
+              if ((e.value as List).length > ((before[e.key] as List?)?.length ?? 0)) _rain.currentState?.fire('${e.key}');
+            }
+            _msgs[i] = m;
+          }
           _pinned.removeWhere((x) => x['id'] == m['id']);
           if (m['pinned'] == true) _pinned.insert(0, m);
         });
@@ -138,6 +153,12 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
     }
   }
 
+  /// A message that is only an emoji sends a shower of it up the screen.
+  void _rainFor(Map<String, dynamic> m) {
+    final e = onlyEmoji('${m['text']}');
+    if (e != null) _rain.currentState?.fire(e);
+  }
+
   Future<void> _send() async {
     final t = _text.text.trim();
     if (t.isEmpty || _sending) return;
@@ -148,6 +169,7 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
     try {
       final m = await Api.post('/squads/$_squadId/messages', {'text': t, if (reply != null) 'reply_to_id': reply['id']});
       final msg = Map<String, dynamic>.from(m as Map);
+      _rainFor(msg);
       if (!_msgs.any((x) => x['id'] == msg['id'])) {
         setState(() {
           _msgs.add(msg);
@@ -195,32 +217,37 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
                 ),
             ]),
           ),
-          ListTile(leading: const Icon(Icons.reply_rounded), title: const Text('Reply'), onTap: () {
+          ListTile(leading: const Icon(Icons.reply_rounded), title: Text(tr('Reply')), onTap: () {
             Navigator.pop(ctx);
             setState(() => _replyTo = m);
           }),
           ListTile(
             leading: const Icon(Icons.push_pin_outlined),
-            title: Text(m['pinned'] == true ? 'Unpin' : 'Pin for everyone'),
+            title: Text(tr(m['pinned'] == true ? 'Unpin' : 'Pin for everyone')),
             onTap: () {
               Navigator.pop(ctx);
               Api.post('/messages/${m['id']}/pin').catchError((_) => null);
             },
           ),
           if ((m['text'] as String).isNotEmpty)
-            ListTile(leading: const Icon(Icons.copy_rounded), title: const Text('Copy'), onTap: () {
+            ListTile(leading: const Icon(Icons.copy_rounded), title: Text(tr('Copy')), onTap: () {
               Clipboard.setData(ClipboardData(text: m['text'] as String));
               Navigator.pop(ctx);
             }),
           if (mine)
             ListTile(
               leading: const Icon(Icons.undo_rounded, color: C.heart),
-              title: const Text('Unsend', style: TextStyle(color: C.heart)),
+              title: Text(tr('Unsend'), style: TextStyle(color: C.heart)),
               onTap: () {
                 Navigator.pop(ctx);
                 Api.delete('/messages/${m['id']}').catchError((_) => null);
               },
             ),
+          if (!mine)
+            ListTile(leading: const Icon(Icons.flag_outlined), title: Text(tr('Report')), onTap: () {
+              Navigator.pop(ctx);
+              reportSheet(context, 'message', m['id'] as int);
+            }),
         ]),
       ),
     );
@@ -240,6 +267,13 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
   Widget build(BuildContext context) {
     super.build(context);
     final lastMine = _msgs.lastWhere((m) => (m['user'] as Map)['id'] == Session.myId, orElse: () => const {});
+    return Stack(children: [
+      _body(lastMine),
+      Positioned.fill(child: EmojiRain(key: _rain)),
+    ]);
+  }
+
+  Widget _body(Map<String, dynamic> lastMine) {
     return Column(children: [
       if (_pinned.isNotEmpty)
         FadeSlideIn(
@@ -247,9 +281,9 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
           child: Container(
             margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), boxShadow: C.soft(.06)),
+            decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(18), boxShadow: C.soft(.06)),
             child: Row(children: [
-              const Icon(Icons.push_pin_rounded, size: 16, color: C.blue),
+              Icon(Icons.push_pin_rounded, size: 16, color: C.blue),
               const SizedBox(width: 8),
               Expanded(
                 child: Text('${(_pinned.first['user'] as Map)['name']}: ${_pinned.first['text']}',
@@ -296,7 +330,7 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
                   const TypingDots(),
                   const SizedBox(width: 8),
                   Text('${_typing.values.map((t) => t.$1['name']).join(', ')} typing…',
-                      style: const TextStyle(color: C.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+                      style: TextStyle(color: C.muted, fontSize: 12, fontWeight: FontWeight.w600)),
                 ]),
               ),
       ),
@@ -308,7 +342,7 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
             padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
             decoration: BoxDecoration(color: C.cloud, borderRadius: BorderRadius.circular(16)),
             child: Row(children: [
-              const Icon(Icons.reply_rounded, size: 18, color: C.blue),
+              Icon(Icons.reply_rounded, size: 18, color: C.blue),
               const SizedBox(width: 8),
               Expanded(
                 child: Text('Replying to ${(_replyTo!['user'] as Map)['name']}: ${_replyTo!['text']}',
@@ -323,15 +357,15 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
         child: Container(
           margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
           padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30), boxShadow: C.soft(.16)),
+          decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(30), boxShadow: C.soft(.16)),
           child: Row(children: [
             Pressable(
               onTap: _sendPhoto,
               child: Container(
                 width: 44,
                 height: 44,
-                decoration: const BoxDecoration(color: C.cloud, shape: BoxShape.circle),
-                child: const Icon(Icons.add_photo_alternate_rounded, color: C.blue),
+                decoration: BoxDecoration(color: C.cloud, shape: BoxShape.circle),
+                child: Icon(Icons.add_photo_alternate_rounded, color: C.blue),
               ),
             ),
             const SizedBox(width: 6),
@@ -343,8 +377,8 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
                 textInputAction: TextInputAction.send,
                 onChanged: (_) => Live.typing(_squadId),
                 onSubmitted: (_) => _send(),
-                decoration: const InputDecoration(
-                  hintText: 'Message the squad…',
+                decoration: InputDecoration(
+                  hintText: tr('Message the squad…'),
                   filled: false,
                   border: InputBorder.none,
                   focusedBorder: InputBorder.none,
@@ -357,7 +391,7 @@ class _ChatViewState extends State<ChatView> with AutomaticKeepAliveClientMixin 
               child: Container(
                 width: 44,
                 height: 44,
-                decoration: const BoxDecoration(color: C.blue, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: C.blue, shape: BoxShape.circle),
                 child: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
               ),
             ),
@@ -430,7 +464,7 @@ class _BubbleState extends State<_Bubble> with SingleTickerProviderStateMixin {
       constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .72),
       padding: m['image'] != null ? const EdgeInsets.all(4) : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: mine ? C.blue : Colors.white,
+        color: mine ? C.blue : C.card,
         borderRadius: BorderRadius.only(topLeft: r, topRight: r, bottomLeft: mine ? r : tail, bottomRight: mine ? tail : r),
         boxShadow: mine ? null : C.soft(.05),
       ),
@@ -455,7 +489,7 @@ class _BubbleState extends State<_Bubble> with SingleTickerProviderStateMixin {
         if ((m['text'] as String).isNotEmpty)
           Padding(
             padding: m['image'] != null ? const EdgeInsets.fromLTRB(10, 8, 10, 6) : EdgeInsets.zero,
-            child: Text.rich(_rich(m['text'] as String, mine ? Colors.white : C.night)),
+            child: Text.rich(_rich(m['text'] as String, mine ? Colors.white : C.ink)),
           ),
       ]),
     );
@@ -495,7 +529,7 @@ class _BubbleState extends State<_Bubble> with SingleTickerProviderStateMixin {
             if (widget.showName && !mine)
               Padding(
                 padding: const EdgeInsets.only(left: 42, bottom: 3),
-                child: Text(user['name'] as String, style: const TextStyle(fontSize: 12, color: C.muted, fontWeight: FontWeight.w600)),
+                child: Text(user['name'] as String, style: TextStyle(fontSize: 12, color: C.muted, fontWeight: FontWeight.w600)),
               ),
             Row(
               mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
@@ -518,7 +552,7 @@ class _BubbleState extends State<_Bubble> with SingleTickerProviderStateMixin {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: (e.value as List).contains(Session.myId) ? C.cloud : Colors.white,
+                          color: (e.value as List).contains(Session.myId) ? C.cloud : C.card,
                           borderRadius: BorderRadius.circular(99),
                           border: Border.all(color: C.line),
                         ),
@@ -530,7 +564,7 @@ class _BubbleState extends State<_Bubble> with SingleTickerProviderStateMixin {
             if (widget.seenBy.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 3),
-                child: Text('Seen by ${widget.seenBy.join(', ')}', style: const TextStyle(fontSize: 11, color: C.muted)),
+                child: Text('Seen by ${widget.seenBy.join(', ')}', style: TextStyle(fontSize: 11, color: C.muted)),
               ),
           ]),
         ),

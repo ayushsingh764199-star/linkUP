@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LinkUp admin</title>
+<style>
+:root{--bg:#f4f9ff;--card:#fff;--ink:#0e1726;--sub:#5b6b82;--line:#dfeaf7;--blue:#1c6cdb;--red:#c92b4b;--soft:#e8f1fd}
+@media(prefers-color-scheme:dark){:root{--bg:#0b111c;--card:#151e2e;--ink:#e8eef8;--sub:#a3b1c6;--line:#26334a;--blue:#6ba6ff;--red:#ff7d95;--soft:#1c2a40}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main,header{max-width:980px;margin:0 auto;padding:16px}header{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:22px;margin:0 auto 0 0}h2{font-size:17px;margin:24px 0 10px}
+button,input,select{font:inherit;color:inherit;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:9px 14px;min-height:42px}
+button{cursor:pointer;font-weight:600}button.on,button.main{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+button.bad{color:var(--red)}button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.grow{flex:1;min-width:160px}.sub{color:var(--sub);font-size:13px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.nums .card{margin:0}.nums b{display:block;font-size:26px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:130px}.bars div{flex:1;text-align:center;font-size:11px;color:var(--sub);min-width:0}
+.bars i{display:block;background:var(--blue);border-radius:5px 5px 0 0;min-height:2px}
+img{max-width:180px;max-height:180px;border-radius:12px;display:block;margin:8px 0}pre{white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto}
+form.login{max-width:340px;margin:12vh auto;display:grid;gap:10px}#msg{color:var(--red);min-height:22px}
+</style></head><body><div id="app"></div>
+<script>
+const $app=document.getElementById('app');let token=sessionStorage.getItem('t')||'',tab='Overview';
+// Everything users typed is added with textContent, so their text can never run as code here.
+function el(tag,props={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(props))k in e?e[k]=v:e.setAttribute(k,v);
+  e.append(...kids.flat().filter(k=>k!=null));return e}
+async function api(path,method='GET',body){const r=await fetch(path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},
+  body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(r.status===401&&token){token='';sessionStorage.removeItem('t');login()}throw Error(typeof j.detail==='string'?j.detail:'Something went wrong')}return j}
+const A=(p,m,b)=>api('/admin/api'+p,m,b);const rs=p=>'₹'+(p/100).toLocaleString('en-IN');const when=t=>new Date(t).toLocaleString();
+function login(){const u=el('input',{placeholder:'Username or email',autocomplete:'username',required:true,ariaLabel:'Username or email'}),
+  p=el('input',{type:'password',placeholder:'Password',autocomplete:'current-password',required:true,ariaLabel:'Password'}),
+  c=el('input',{placeholder:'6-digit code',inputMode:'numeric',autocomplete:'one-time-code',hidden:true,ariaLabel:'6-digit code'}),m=el('div',{id:'msg',role:'alert'});
+  const f=el('form',{className:'login card'},el('h1',{textContent:'LinkUp admin'}),u,p,c,m,el('button',{className:'main',textContent:'Log in'}));
+  f.onsubmit=async e=>{e.preventDefault();m.textContent='';try{const r=await api('/auth/login','POST',{login:u.value,password:p.value,code:c.value||null});
+    if(r.needs_code){c.hidden=false;c.focus();return}token=r.token;if(!r.user.is_admin){token='';throw Error('This account is not an admin')}
+    sessionStorage.setItem('t',token);draw()}catch(x){m.textContent=x.message}};$app.replaceChildren(f);u.focus()}
+const act=(label,fn,cls='')=>{const b=el('button',{textContent:label,className:cls});b.onclick=async()=>{b.disabled=true;try{await fn();draw()}catch(x){alert(x.message);b.disabled=false}};return b};
+const person=u=>u?`${u.name} (@${u.username})`:'Unknown';
+const tabs={
+ async Overview(){const s=await A('/stats'),max=Math.max(1,...s.daily.map(d=>d.active));const n=(l,v)=>el('div',{className:'card'},el('b',{textContent:v}),l);
+  return[el('div',{className:'nums'},n('people',s.users),n('new this week',s.new_users_7d),n('squads',s.squads),n('open reports',s.open_reports),n(s.billing_on?'LinkUp+ income':'LinkUp+ (payments off)',rs(s.income_paise))),
+   el('h2',{textContent:'People active each day'}),el('div',{className:'card bars'},s.daily.map(d=>el('div',{title:d.day},String(d.active),el('i',{style:`height:${d.active/max*85}px`}),d.day.slice(8)))),
+   el('h2',{textContent:'Used in the last 7 days'}),el('div',{className:'nums'},Object.entries(s.used_7d).map(([k,v])=>n(k,v)))]},
+ async Reports(){const r=await A('/reports');if(!r.length)return[el('p',{textContent:'No open reports. 🎉'})];return r.map(x=>el('div',{className:'card'},
+   el('b',{textContent:`${x.reason} · ${x.kind} by ${person(x.owner)}`}),el('div',{className:'sub',textContent:`Reported by ${person(x.reporter)}, ${when(x.created_at)}`}),
+   x.details?el('p',{textContent:'“'+x.details+'”'}):null,x.text?el('p',{textContent:x.text}):null,x.image?el('img',{src:x.image,alt:'Reported picture'}):null,
+   el('div',{className:'row'},x.kind!=='user'?act('Remove it',()=>A('/reports/'+x.id,'POST',{action:'remove'}),'bad'):null,
+    x.owner?act('Suspend '+x.owner.username,async()=>{if(confirm('Suspend '+x.owner.username+'?')){await A(`/users/${x.owner.id}/ban`,'POST',{banned:true})}},'bad'):null,
+    act('Dismiss',()=>A('/reports/'+x.id,'POST',{action:'dismiss'})))))},
+ async People(){const q=el('input',{placeholder:'Search name, username or email',className:'grow',ariaLabel:'Search people'}),list=el('div');
+  const go=async()=>{const r=await A('/users?q='+encodeURIComponent(q.value));list.replaceChildren(...r.map(u=>el('div',{className:'card row'},el('div',{className:'grow'},el('b',{textContent:person(u)}),
+   el('div',{className:'sub',textContent:u.email+(u.is_admin?' · admin':'')+(u.banned?' · suspended':'')})),u.is_admin?null:act(u.banned?'Lift suspension':'Suspend',()=>A(`/users/${u.id}/ban`,'POST',{banned:!u.banned}),u.banned?'':'bad'))))};
+  q.oninput=()=>{clearTimeout(q.t);q.t=setTimeout(go,300)};await go();return[el('div',{className:'row',style:'margin-bottom:12px'},q),list]},
+ async Features(){const f=await A('/flags');return[el('p',{className:'sub',textContent:'Choose how many people get each feature. 0% switches it off.'}),...Object.entries(f).map(([k,v])=>{
+   const s=el('select',{ariaLabel:k});[...new Set([0,10,25,50,75,100,v])].sort((a,b)=>a-b).forEach(p=>s.append(el('option',{value:p,textContent:p+'%',selected:p===v})));
+   s.onchange=()=>A('/flags/'+k,'PUT',{percent:+s.value}).catch(x=>alert(x.message));return el('div',{className:'card row'},el('b',{className:'grow',textContent:k.replace('_',' ')}),s)})]},
+ async Deals(){const d=await A('/deals'),i=(p,r)=>el('input',{placeholder:p,ariaLabel:p,required:!!r,className:'grow'}),t=i('Title, like 20% off for squads',1),p=i('Place'),x=i('Details'),l=i('Link (https://…)');
+  const f=el('form',{className:'card row'},t,p,x,l,el('button',{className:'main',textContent:'Add deal'}));f.onsubmit=async e=>{e.preventDefault();try{await A('/deals','POST',{title:t.value,place:p.value,details:x.value,link:l.value});draw()}catch(e){alert(e.message)}};
+  return[f,...d.map(d=>el('div',{className:'card row'},el('div',{className:'grow'},el('b',{textContent:d.title}),el('div',{className:'sub',textContent:[d.place,d.details].filter(Boolean).join(' · ')})),act('Delete',()=>A('/deals/'+d.id,'DELETE'),'bad')))]},
+ async Feedback(){const f=await A('/feedback');return f.length?f.map(x=>el('div',{className:'card'},el('b',{textContent:(x.rating?'★'.repeat(x.rating)+' ':'')+person(x.user)}),el('p',{textContent:x.text}),el('div',{className:'sub',textContent:when(x.created_at)}))):[el('p',{textContent:'No feedback yet.'})]},
+ async Errors(){const r=await A('/errors');return r.length?r.map(x=>el('div',{className:'card'},el('b',{textContent:`${x.count}× ${x.message}`}),el('div',{className:'sub',textContent:x.source+' · '+when(x.last_at)}),
+   el('details',{},el('summary',{textContent:'Details'}),el('pre',{textContent:x.detail})),act('Fixed, clear it',()=>A('/errors/'+x.id,'DELETE')))):[el('p',{textContent:'No errors. 🎉'})]},
+};
+async function draw(){const main=el('main',{},el('p',{textContent:'Loading…'}));$app.replaceChildren(el('header',{},el('h1',{textContent:'LinkUp admin'}),
+  ...Object.keys(tabs).map(t=>{const b=el('button',{textContent:t,className:t===tab?'on':''});b.onclick=()=>{tab=t;draw()};return b}),
+  (()=>{const b=el('button',{textContent:'Log out'});b.onclick=()=>{token='';sessionStorage.removeItem('t');login()};return b})()),main);
+  try{main.replaceChildren(...await tabs[tab]())}catch(x){main.replaceChildren(el('p',{textContent:x.message}))}}
+token?draw():login();
+</script></body></html>

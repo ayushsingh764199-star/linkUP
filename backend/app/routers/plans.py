@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..common import get_or_404, iso, member_ids, notify, require_member, user_brief
 from ..database import get_db
-from ..models import ChecklistItem, DumpMedia, Expense, Membership, Plan, PollOption, Rsvp, User, Vote, utcnow
+from ..models import ChecklistItem, DumpMedia, Expense, Membership, Plan, PlanExtra, PollOption, Rsvp, User, Vote, utcnow
 from ..realtime import hub
 from ..security import current_user
 
@@ -34,6 +34,7 @@ def plan_json(db: Session, p: Plan, me: User) -> dict:
         "id": p.id, "squad": {"id": p.squad.id, "name": p.squad.name, "emoji": p.squad.emoji},
         "title": p.title, "description": p.description, "location": p.location,
         "starts_at": iso(p.starts_at), "created_by": user_brief(users.get(p.created_by)), "created_at": iso(p.created_at),
+        "repeat_weekly": bool((x := db.get(PlanExtra, p.id)) and x.repeat_weekly),
         "poll": {
             "question": p.poll_question or "Vote", "closes_at": iso(p.poll_closes_at), "closed": closed,
             "winner": winner(p),
@@ -71,6 +72,7 @@ class PlanIn(BaseModel):
     options: list[str] = Field(default_factory=list, max_length=10)
     poll_closes_at: datetime | None = None
     checklist: list[str] = Field(default_factory=list, max_length=30)
+    repeat_weekly: bool = False
 
 
 class PlanUpdate(BaseModel):
@@ -79,6 +81,7 @@ class PlanUpdate(BaseModel):
     location: str | None = Field(default=None, max_length=200)
     starts_at: datetime | None = None
     clear_starts_at: bool = False
+    stop_repeating: bool = False
 
 
 def naive_utc(dt: datetime | None) -> datetime | None:
@@ -91,6 +94,8 @@ def naive_utc(dt: datetime | None) -> datetime | None:
 @router.post("/squads/{squad_id}/plans", status_code=201)
 def create_plan(squad_id: int, body: PlanIn, me: User = Depends(current_user), db: Session = Depends(get_db)):
     require_member(db, squad_id, me)
+    if body.repeat_weekly and not body.starts_at:
+        raise HTTPException(422, "Pick a date and time for a weekly plan")
     p = Plan(squad_id=squad_id, title=body.title.strip(), description=body.description.strip(),
              location=body.location.strip(), starts_at=naive_utc(body.starts_at),
              poll_question=body.poll_question.strip(), poll_closes_at=naive_utc(body.poll_closes_at), created_by=me.id)
@@ -101,6 +106,9 @@ def create_plan(squad_id: int, body: PlanIn, me: User = Depends(current_user), d
             p.checklist.append(ChecklistItem(text=text.strip()[:100]))
     p.rsvps.append(Rsvp(user_id=me.id, status="in"))  # whoever makes the plan is in
     db.add(p)
+    db.flush()
+    if body.repeat_weekly:
+        db.add(PlanExtra(plan_id=p.id, repeat_weekly=True))
     db.commit()
     s = p.squad
     notify(db, member_ids(db, squad_id, skip_muted=True), "plan_new", f"New plan in {s.name} {s.emoji}",
@@ -140,6 +148,8 @@ def update_plan(plan_id: int, body: PlanUpdate, me: User = Depends(current_user)
         p.starts_at, p.reminded = naive_utc(body.starts_at), False
     if body.clear_starts_at:
         p.starts_at = None
+    if body.stop_repeating and (x := db.get(PlanExtra, p.id)):
+        x.repeat_weekly = False
     db.commit()
     broadcast(db, p)
     return plan_json(db, p, me)

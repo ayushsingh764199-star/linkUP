@@ -2,21 +2,25 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/api.dart';
 import '../core/format.dart';
 import '../core/live.dart';
 import '../core/session.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
 import '../widgets/common.dart';
 import 'chat_view.dart';
 import 'create_plan_sheet.dart';
+import 'fun_view.dart';
 import 'money_view.dart';
 import 'plan_screen.dart';
 import 'profile_screen.dart';
+import 'settings_screen.dart' show ColorDots;
 
 /// One squad: Chat · Plans · Money tabs with a sliding pill indicator.
 class SquadScreen extends StatefulWidget {
@@ -30,7 +34,8 @@ class SquadScreen extends StatefulWidget {
 
 class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStateMixin {
   Map<String, dynamic>? _s;
-  late final TabController _tabs = TabController(length: 3, vsync: this, initialIndex: widget.initialTab, animationDuration: Motion.s.d(350));
+  final bool _fun = Session.feature('fun');
+  late final TabController _tabs = TabController(length: _fun ? 4 : 3, vsync: this, initialIndex: widget.initialTab.clamp(0, _fun ? 3 : 2).toInt(), animationDuration: Motion.s.d(350));
 
   @override
   void initState() {
@@ -60,24 +65,33 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
 
   void _invite() {
     final s = _s!;
+    final link = joinLink(s['invite_code'] as String);
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('Invite to ${s['emoji']} ${s['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 16),
+            if (link != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                child: QrImageView(data: link, size: 170),
+              ),
             PopIn(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 16),
                 decoration: BoxDecoration(color: C.cloud, borderRadius: BorderRadius.circular(22)),
                 child: Text(s['invite_code'] as String,
-                    style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 6, color: C.blue)),
+                    style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 6, color: C.blue)),
               ),
             ),
             const SizedBox(height: 8),
-            const Text('Friends tap + → Join a squad, then type this code', style: TextStyle(color: C.muted)),
+            Text(tr('Friends tap + → Join a squad, then type this code'), style: TextStyle(color: C.muted)),
             const SizedBox(height: 18),
             Row(children: [
               Expanded(
@@ -90,7 +104,7 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
               const SizedBox(width: 10),
               Expanded(
                 child: PillButton('Share', icon: Icons.ios_share_rounded, onTap: () {
-                  Share.share('Join my squad "${s['name']}" on LinkUp 🔗 Code: ${s['invite_code']}');
+                  Share.share('Join my squad "${s['name']}" on LinkUp 🔗 Code: ${s['invite_code']}${link == null ? '' : '\n$link'}');
                 }),
               ),
             ]),
@@ -112,13 +126,13 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
             Text('${s['emoji']} ${s['name']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
-            ListTile(leading: const Icon(Icons.person_add_rounded), title: const Text('Invite friends'), onTap: () {
+            ListTile(leading: const Icon(Icons.person_add_rounded), title: Text(tr('Invite friends')), onTap: () {
               Navigator.pop(ctx);
               _invite();
             }),
             SwitchListTile(
               secondary: const Icon(Icons.notifications_off_rounded),
-              title: const Text('Mute notifications'),
+              title: Text(tr('Mute notifications')),
               value: s['muted'] == true,
               onChanged: (v) async {
                 Navigator.pop(ctx);
@@ -126,18 +140,28 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
               },
             ),
             if (admin)
-              ListTile(leading: const Icon(Icons.edit_rounded), title: const Text('Rename squad'), onTap: () async {
+              ListTile(leading: const Icon(Icons.edit_rounded), title: Text(tr('Rename squad')), onTap: () async {
                 Navigator.pop(ctx);
                 final name = await askText(context, 'Rename squad', initial: s['name'] as String);
                 if (name != null && name.trim().isNotEmpty) await _patch({'name': name.trim()});
               }),
             if (admin)
-              ListTile(leading: const Icon(Icons.refresh_rounded), title: const Text('New invite code'), onTap: () async {
+              ListTile(leading: const Icon(Icons.refresh_rounded), title: Text(tr('New invite code')), onTap: () async {
                 Navigator.pop(ctx);
                 final r = await Api.post('/squads/${widget.squadId}/rotate-code');
                 setState(() => _s = Map<String, dynamic>.from(r as Map));
                 _invite();
               }),
+            if (admin) ...[
+              const Heading('Squad colour', padding: EdgeInsets.fromLTRB(4, 14, 4, 10)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: ColorDots(selected: s['color'] as String? ?? 'blue', onPick: (name) {
+                  Navigator.pop(ctx);
+                  _patch({'color': name});
+                }),
+              ),
+            ],
             const Heading('Members', padding: EdgeInsets.fromLTRB(4, 16, 4, 6)),
             for (final m in (s['members'] as List).cast<Map>())
               ListTile(
@@ -161,9 +185,9 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
                             if (mounted) toast(context, e);
                           }
                         },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'admin', child: Text('Make admin')),
-                          PopupMenuItem(value: 'remove', child: Text('Remove from squad')),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(value: 'admin', child: Text(tr('Make admin'))),
+                          PopupMenuItem(value: 'remove', child: Text(tr('Remove from squad'))),
                         ],
                       )
                     : null,
@@ -171,7 +195,7 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
             const SizedBox(height: 10),
             ListTile(
               leading: const Icon(Icons.exit_to_app_rounded, color: C.heart),
-              title: const Text('Leave squad', style: TextStyle(color: C.heart, fontWeight: FontWeight.w700)),
+              title: Text(tr('Leave squad'), style: TextStyle(color: C.heart, fontWeight: FontWeight.w700)),
               onTap: () async {
                 Navigator.pop(ctx);
                 if (!await confirm(context, 'Leave ${s['name']}?', 'You can rejoin with the code later.', yes: 'Leave', danger: true)) return;
@@ -200,7 +224,7 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: Container(
-        decoration: const BoxDecoration(gradient: C.topWash),
+        decoration: BoxDecoration(gradient: C.topWash),
         child: SafeArea(
           child: s == null
               ? const Center(child: CircularProgressIndicator())
@@ -216,7 +240,7 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
                           width: 44,
                           height: 44,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: C.blue, borderRadius: BorderRadius.circular(16)),
+                          decoration: BoxDecoration(color: C.accentOf(s['color'] as String? ?? 'blue'), borderRadius: BorderRadius.circular(16)),
                           child: Text(s['emoji'] as String, style: const TextStyle(fontSize: 22)),
                         ),
                       ),
@@ -236,7 +260,7 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
                   Container(
                     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99), boxShadow: C.soft(.08)),
+                    decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(99), boxShadow: C.soft(.08)),
                     child: TabBar(
                       controller: _tabs,
                       dividerColor: Colors.transparent,
@@ -246,7 +270,7 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
                       unselectedLabelColor: C.sub,
                       labelStyle: const TextStyle(fontWeight: FontWeight.w700),
                       splashBorderRadius: BorderRadius.circular(99),
-                      tabs: const [Tab(text: 'Chat', height: 40), Tab(text: 'Plans', height: 40), Tab(text: 'Money', height: 40)],
+                      tabs: [for (final t in ['Chat', 'Plans', 'Money', if (_fun) 'Fun']) Tab(text: tr(t), height: 40)],
                     ),
                   ),
                   Expanded(
@@ -254,6 +278,7 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
                       ChatView(squad: s),
                       _PlansTab(squad: s),
                       MoneyView(squadId: s['id'] as int),
+                      if (_fun) FunView(squad: s),
                     ]),
                   ),
                 ]),
@@ -261,6 +286,13 @@ class _SquadScreenState extends State<SquadScreen> with SingleTickerProviderStat
       ),
     );
   }
+}
+
+/// A link that opens the web app and joins the squad. Null while the server is only on this PC.
+String? joinLink(String code) {
+  final host = Uri.tryParse(Api.base)?.host ?? '';
+  if (host.isEmpty || {'localhost', '127.0.0.1', '10.0.2.2'}.contains(host)) return null;
+  return '${Api.base}/app/?join=$code';
 }
 
 /// "4 members · 2 online" — updates live.
@@ -374,16 +406,16 @@ class PlanTile extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26), boxShadow: C.soft(.08)),
+        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(26), boxShadow: C.soft(.08)),
         child: Row(children: [
           Container(
             width: 56,
             height: 60,
             decoration: BoxDecoration(color: C.cloud, borderRadius: BorderRadius.circular(18)),
             child: t == null
-                ? const Icon(Icons.how_to_vote_rounded, color: C.blue)
+                ? Icon(Icons.how_to_vote_rounded, color: C.blue)
                 : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text(monthShort(t).toUpperCase(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: C.blue)),
+                    Text(monthShort(t).toUpperCase(), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: C.blue)),
                     Text('${t.day}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.1)),
                   ]),
           ),
@@ -395,14 +427,15 @@ class PlanTile extends StatelessWidget {
               Text(
                 [
                   '$going in',
+                  if (plan['repeat_weekly'] == true) '🔁',
                   if (t != null) countdown(t),
                   if (winner != null) '🏆 ${winner['label']}' else if ((poll['options'] as List).isNotEmpty) 'poll open',
                 ].join(' · '),
-                style: const TextStyle(fontSize: 12, color: C.muted),
+                style: TextStyle(fontSize: 12, color: C.muted),
               ),
             ]),
           ),
-          const Icon(Icons.chevron_right_rounded, color: C.muted),
+          Icon(Icons.chevron_right_rounded, color: C.muted),
         ]),
       ),
     );

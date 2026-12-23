@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/format.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
@@ -9,7 +10,7 @@ import '../widgets/common.dart';
 import 'plan_screen.dart';
 
 /// "New plan" sheet. If [squadId] is null, first asks which squad.
-Future<void> showCreatePlanSheet(BuildContext context, {int? squadId}) async {
+Future<void> showCreatePlanSheet(BuildContext context, {int? squadId, String? location}) async {
   var sid = squadId;
   if (sid == null) {
     final squads = (await Api.get('/squads') as List).cast<Map>();
@@ -24,7 +25,7 @@ Future<void> showCreatePlanSheet(BuildContext context, {int? squadId}) async {
             context: context,
             builder: (ctx) => SafeArea(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('Plan with which squad?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                Text(tr('Plan with which squad?'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 for (final s in squads)
                   ListTile(
                     leading: Text('${s['emoji']}', style: const TextStyle(fontSize: 24)),
@@ -39,7 +40,7 @@ Future<void> showCreatePlanSheet(BuildContext context, {int? squadId}) async {
   final planId = await showModalBottomSheet<int>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => _CreatePlan(squadId: sid!),
+    builder: (_) => _CreatePlan(squadId: sid!, location: location),
   );
   if (planId != null && context.mounted) await push(context, PlanScreen(planId: planId));
 }
@@ -54,19 +55,21 @@ const _templates = [
 
 class _CreatePlan extends StatefulWidget {
   final int squadId;
-  const _CreatePlan({required this.squadId});
+  final String? location;
+  const _CreatePlan({required this.squadId, this.location});
   @override
   State<_CreatePlan> createState() => _CreatePlanState();
 }
 
 class _CreatePlanState extends State<_CreatePlan> {
   final _title = TextEditingController();
-  final _location = TextEditingController();
+  late final _location = TextEditingController(text: widget.location ?? '');
   final _question = TextEditingController(text: 'When works?');
   final List<TextEditingController> _options = [TextEditingController(), TextEditingController()];
   final List<TextEditingController> _items = [];
   DateTime? _startsAt;
   int _closeHours = 24; // 0 = never
+  bool _weekly = false;
   bool _busy = false;
 
   void _useTemplate((String, String, List<String>, List<String>) t) {
@@ -105,6 +108,7 @@ class _CreatePlanState extends State<_CreatePlan> {
         'title': _title.text.trim(),
         'location': _location.text.trim(),
         if (_startsAt != null) 'starts_at': _startsAt!.toUtc().toIso8601String(),
+        if (_weekly && _startsAt != null) 'repeat_weekly': true,
         'poll_question': options.isEmpty ? '' : _question.text.trim(),
         'options': options,
         if (options.isNotEmpty && _closeHours > 0)
@@ -126,7 +130,7 @@ class _CreatePlanState extends State<_CreatePlan> {
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .88,
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 30), children: [
-          const Text('New plan', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+          Text(tr('New plan'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           SizedBox(
             height: 44,
@@ -142,29 +146,39 @@ class _CreatePlanState extends State<_CreatePlan> {
             ]),
           ),
           const SizedBox(height: 14),
-          TextField(controller: _title, maxLength: 80, decoration: const InputDecoration(labelText: "What's the plan?", counterText: '')),
+          TextField(controller: _title, maxLength: 80, decoration: InputDecoration(labelText: tr("What's the plan?"), counterText: '')),
           const SizedBox(height: 10),
-          TextField(controller: _location, decoration: const InputDecoration(labelText: 'Where? (optional)', prefixIcon: Icon(Icons.place_outlined))),
+          TextField(controller: _location, decoration: InputDecoration(labelText: tr('Where? (optional)'), prefixIcon: Icon(Icons.place_outlined))),
           const SizedBox(height: 10),
           Pressable(
             onTap: _pickTime,
             child: Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: const Color(0xFFF2F7FD), borderRadius: BorderRadius.circular(20)),
+              decoration: BoxDecoration(color: C.field, borderRadius: BorderRadius.circular(20)),
               child: Row(children: [
-                const Icon(Icons.schedule_rounded, color: C.muted),
+                Icon(Icons.schedule_rounded, color: C.muted),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(_startsAt == null ? 'When? (optional — or let the poll decide)' : whenLabel(_startsAt!),
-                      style: TextStyle(color: _startsAt == null ? C.muted : C.night, fontWeight: FontWeight.w600)),
+                      style: TextStyle(color: _startsAt == null ? C.muted : C.ink, fontWeight: FontWeight.w600)),
                 ),
                 if (_startsAt != null)
-                  IconButton(tooltip: 'Clear time', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _startsAt = null)),
+                  IconButton(tooltip: 'Clear time', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() {
+                    _startsAt = null;
+                    _weekly = false;
+                  })),
               ]),
             ),
           ),
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+            secondary: const Icon(Icons.repeat_rounded),
+            title: Text(tr('Repeat every week')),
+            value: _weekly,
+            onChanged: (v) => _startsAt == null && v ? toast(context, 'Pick a date and time first') : setState(() => _weekly = v),
+          ),
           const Heading('Poll', padding: EdgeInsets.fromLTRB(2, 20, 2, 8)),
-          TextField(controller: _question, decoration: const InputDecoration(labelText: 'Question')),
+          TextField(controller: _question, decoration: InputDecoration(labelText: tr('Question'))),
           const SizedBox(height: 8),
           for (final (i, c) in _options.indexed)
             FadeSlideIn(
@@ -187,10 +201,10 @@ class _CreatePlanState extends State<_CreatePlan> {
             TextButton.icon(
               onPressed: () => setState(() => _options.add(TextEditingController())),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Add option'),
+              label: Text(tr('Add option')),
             ),
           Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            const Text('Voting closes:', style: TextStyle(color: C.muted)),
+            Text(tr('Voting closes:'), style: TextStyle(color: C.muted)),
             for (final (h, label) in const [(1, '1h'), (3, '3h'), (24, '1 day'), (72, '3 days'), (0, 'never')])
               ChoiceChip(
                 label: Text(label),
@@ -206,7 +220,7 @@ class _CreatePlanState extends State<_CreatePlan> {
               child: TextField(
                 controller: c,
                 decoration: InputDecoration(
-                  hintText: 'Item',
+                  hintText: tr('Item'),
                   suffixIcon: IconButton(tooltip: 'Remove item', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _items.removeAt(i))),
                 ),
               ),
@@ -214,7 +228,7 @@ class _CreatePlanState extends State<_CreatePlan> {
           TextButton.icon(
             onPressed: () => setState(() => _items.add(TextEditingController())),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Add item'),
+            label: Text(tr('Add item')),
           ),
           const SizedBox(height: 16),
           PillButton('Create plan', busy: _busy, onTap: _create, icon: Icons.check_rounded),

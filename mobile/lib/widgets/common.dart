@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
@@ -10,7 +11,7 @@ import '../motion/motion.dart';
 void toast(BuildContext context, Object message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text('$message')));
+    ..showSnackBar(SnackBar(content: Text(tr('$message'))));
 }
 
 /// A person's picture, or their first letter on a pastel circle.
@@ -65,7 +66,7 @@ class AvatarStack extends StatelessWidget {
           Positioned(
             left: i * size * .7,
             child: Container(
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: C.card, width: 2)),
               child: Avatar(shown[i], size: size - 4),
             ),
           ),
@@ -76,7 +77,7 @@ class AvatarStack extends StatelessWidget {
               width: size,
               height: size,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: C.night, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+              decoration: BoxDecoration(color: C.night, shape: BoxShape.circle, border: Border.all(color: C.card, width: 2)),
               child: Text('+$extra', style: TextStyle(color: Colors.white, fontSize: size * .36, fontWeight: FontWeight.w800)),
             ),
           ),
@@ -99,15 +100,15 @@ class RoundButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: tooltip,
+      label: tr(tooltip),
       child: Pressable(
         onTap: onTap,
         child: Stack(clipBehavior: Clip.none, children: [
           Container(
             width: size,
             height: size,
-            decoration: BoxDecoration(color: dark ? C.night : Colors.white, shape: BoxShape.circle, boxShadow: dark ? C.dark() : C.soft(.12)),
-            child: Icon(icon, size: size * .45, color: dark ? Colors.white : C.night),
+            decoration: BoxDecoration(color: dark ? C.night : C.card, shape: BoxShape.circle, boxShadow: dark ? C.deep() : C.soft(.12)),
+            child: Icon(icon, size: size * .45, color: dark ? Colors.white : C.ink),
           ),
           if (badge != null) Positioned(right: -4, top: -4, child: badge!),
         ]),
@@ -132,7 +133,7 @@ class CountBadge extends StatelessWidget {
         height: 20,
         padding: const EdgeInsets.symmetric(horizontal: 6),
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white, width: 2)),
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10), border: Border.all(color: C.card, width: 2)),
         child: Text(count > 99 ? '99+' : '$count', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
       ),
     );
@@ -144,16 +145,16 @@ class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
   final EdgeInsets margin;
-  final Color color;
+  final Color? color;
   final double radius;
   const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.margin = EdgeInsets.zero,
-      this.color = Colors.white, this.radius = 28});
+      this.color, this.radius = 28});
 
   @override
   Widget build(BuildContext context) => Container(
         margin: margin,
         padding: padding,
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(radius), boxShadow: C.soft()),
+        decoration: BoxDecoration(color: color ?? C.card, borderRadius: BorderRadius.circular(radius), boxShadow: C.soft()),
         child: child,
       );
 }
@@ -161,18 +162,18 @@ class AppCard extends StatelessWidget {
 /// Pill-shaped chip (e.g. "Goa Gang", "closes in 3h").
 class Chip2 extends StatelessWidget {
   final String text;
-  final Color bg;
-  final Color fg;
+  final Color? bg;
+  final Color? fg;
   final IconData? icon;
-  const Chip2(this.text, {super.key, this.bg = C.cloud, this.fg = C.blue, this.icon});
+  const Chip2(this.text, {super.key, this.bg, this.fg, this.icon});
 
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
+        decoration: BoxDecoration(color: bg ?? C.cloud, borderRadius: BorderRadius.circular(99)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 5)],
-          Text(text, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700)),
+          if (icon != null) ...[Icon(icon, size: 14, color: fg ?? C.blue), const SizedBox(width: 5)],
+          Text(text, style: TextStyle(color: fg ?? C.blue, fontSize: 12, fontWeight: FontWeight.w700)),
         ]),
       );
 }
@@ -208,7 +209,7 @@ class PillButton extends StatelessWidget {
                 ? const SizedBox(key: ValueKey('busy'), width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
                 : Row(key: ValueKey(label), mainAxisSize: MainAxisSize.min, children: [
                     if (icon != null) ...[Icon(icon, color: Colors.white, size: 20), const SizedBox(width: 8)],
-                    Text(label, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+                    Text(tr(label), style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
                   ]),
           ),
         ),
@@ -230,9 +231,9 @@ class EmptyState extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const LinkUpLogo(size: 72),
           const SizedBox(height: 18),
-          Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(tr(title), textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          Text(body, textAlign: TextAlign.center, style: const TextStyle(color: C.muted, height: 1.45)),
+          Text(tr(body), textAlign: TextAlign.center, style: TextStyle(color: C.muted, height: 1.45)),
           if (action != null) ...[const SizedBox(height: 18), action!],
         ]),
       );
@@ -297,7 +298,7 @@ class _LogoPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 11;
     final ringB = Paint()
-      ..color = tile ? C.sky : C.night
+      ..color = tile ? C.sky : C.ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = 11;
     canvas.save();
@@ -356,7 +357,7 @@ class Heading extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: padding,
         child: Row(children: [
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+          Expanded(child: Text(tr(text), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
           if (trailing != null) trailing!,
         ]),
       );
@@ -368,14 +369,14 @@ Future<bool> confirm(BuildContext context, String title, String body, {String ye
     context: context,
     builder: (ctx) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-      content: Text(body),
+      title: Text(tr(title), style: const TextStyle(fontWeight: FontWeight.w800)),
+      content: Text(tr(body)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
         FilledButton(
           style: danger ? FilledButton.styleFrom(backgroundColor: C.heart) : null,
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(yes),
+          child: Text(tr(yes)),
         ),
       ],
     ),
@@ -391,17 +392,17 @@ Future<String?> askText(BuildContext context, String title,
     context: context,
     builder: (ctx) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+      title: Text(tr(title), style: const TextStyle(fontWeight: FontWeight.w800)),
       content: TextField(
         controller: ctrl,
         autofocus: true,
         obscureText: obscure,
-        decoration: InputDecoration(hintText: hint),
+        decoration: InputDecoration(hintText: tr(hint)),
         onSubmitted: (v) => Navigator.pop(ctx, v),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: Text(ok)),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: Text(tr(ok))),
       ],
     ),
   );

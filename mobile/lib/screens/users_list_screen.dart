@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/session.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
@@ -37,7 +38,7 @@ class _UserRowState extends State<UserRow> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
       leading: Avatar(u, size: 46),
       title: Text(u['name'] as String, style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: Text('@${u['username']}', style: const TextStyle(color: C.muted)),
+      subtitle: Text('@${u['username']}', style: TextStyle(color: C.muted)),
       onTap: () => push(context, ProfileScreen(username: u['username'] as String)),
       trailing: u['id'] == Session.myId
           ? null
@@ -83,11 +84,11 @@ class _UsersListScreenState extends State<UsersListScreen> {
   Widget build(BuildContext context) {
     final users = _users;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800)), backgroundColor: Colors.white),
+      appBar: AppBar(title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800)), backgroundColor: C.bg),
       body: users == null
           ? const Center(child: CircularProgressIndicator())
           : users.isEmpty
-              ? const Center(child: Text('Nobody here yet', style: TextStyle(color: C.muted)))
+              ? Center(child: Text(tr('Nobody here yet'), style: TextStyle(color: C.muted)))
               : ListView.builder(
                   itemCount: users.length,
                   itemBuilder: (_, i) => FadeSlideIn(

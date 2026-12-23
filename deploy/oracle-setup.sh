@@ -106,6 +106,7 @@ cat > /etc/nginx/sites-available/linkup <<'EOF'
 # API: 20 requests/second steady, short bursts of 40 allowed.
 limit_req_zone $binary_remote_addr zone=api:10m rate=20r/s;
 # Login & sign-up: 10 per minute — enough for humans, useless for password-guessing bots.
+limit_req_zone $binary_remote_addr zone=media:10m rate=100r/s;
 limit_req_zone $binary_remote_addr zone=auth:10m rate=10r/m;
 # At most 40 open connections per IP (stops one machine hogging the server).
 limit_conn_zone $binary_remote_addr zone=perip:10m;
@@ -135,6 +136,12 @@ server {
     location /app/ {
         alias /opt/linkup-web/;
         try_files $uri $uri/ /app/index.html;
+    }
+
+    # Photos: one album can load 50+ pictures at once, so they get a higher limit.
+    location /media/ {
+        limit_req zone=media burst=300 nodelay;
+        proxy_pass http://127.0.0.1:8000;
     }
 
     location / {

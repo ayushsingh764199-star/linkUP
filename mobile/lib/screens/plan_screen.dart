@@ -1,16 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
 import '../core/format.dart';
 import '../core/live.dart';
 import '../core/session.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
 import '../widgets/common.dart';
+import '../widgets/location_card.dart';
 import 'dump_screen.dart';
 import 'money_view.dart';
 
@@ -100,12 +103,15 @@ class _PlanScreenState extends State<PlanScreen> {
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.campaign_rounded), title: const Text("Nudge people who haven't answered"), onTap: () => Navigator.pop(ctx, 'nudge')),
-          ListTile(leading: const Icon(Icons.calendar_month_rounded), title: const Text('Add to calendar'), onTap: () => Navigator.pop(ctx, 'cal')),
-          ListTile(leading: const Icon(Icons.edit_calendar_rounded), title: const Text('Change time'), onTap: () => Navigator.pop(ctx, 'time')),
+          ListTile(leading: const Icon(Icons.campaign_rounded), title: Text(tr("Nudge people who haven't answered")), onTap: () => Navigator.pop(ctx, 'nudge')),
+          ListTile(leading: const Icon(Icons.ios_share_rounded), title: Text(tr('Share plan')), onTap: () => Navigator.pop(ctx, 'share')),
+          if (_p?['repeat_weekly'] == true)
+            ListTile(leading: const Icon(Icons.repeat_rounded), title: Text(tr('Stop repeating')), onTap: () => Navigator.pop(ctx, 'once')),
+          ListTile(leading: const Icon(Icons.calendar_month_rounded), title: Text(tr('Add to calendar')), onTap: () => Navigator.pop(ctx, 'cal')),
+          ListTile(leading: const Icon(Icons.edit_calendar_rounded), title: Text(tr('Change time')), onTap: () => Navigator.pop(ctx, 'time')),
           ListTile(
             leading: const Icon(Icons.delete_outline_rounded, color: C.heart),
-            title: const Text('Delete plan', style: TextStyle(color: C.heart)),
+            title: Text(tr('Delete plan'), style: TextStyle(color: C.heart)),
             onTap: () => Navigator.pop(ctx, 'delete'),
           ),
         ]),
@@ -120,6 +126,17 @@ class _PlanScreenState extends State<PlanScreen> {
         } catch (e) {
           if (mounted) toast(context, e);
         }
+      case 'share':
+        final p = _p!;
+        final t = parseTime(p['starts_at']);
+        await Share.share([
+          '${p['title']}',
+          if (t != null) whenLabel(t),
+          if ('${p['location']}'.isNotEmpty) '📍 ${p['location']}',
+          'Planned on LinkUp',
+        ].join('\n'));
+      case 'once':
+        await _do(Api.patch('/plans/${widget.planId}', {'stop_repeating': true}));
       case 'cal':
         await _addToCalendar();
       case 'time':
@@ -146,7 +163,7 @@ class _PlanScreenState extends State<PlanScreen> {
     final p = _p;
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: C.topWash),
+        decoration: BoxDecoration(gradient: C.topWash),
         child: SafeArea(
           child: p == null
               ? const Center(child: CircularProgressIndicator())
@@ -160,6 +177,7 @@ class _PlanScreenState extends State<PlanScreen> {
                       _rsvpCard(p),
                       if ((p['poll']['options'] as List).isNotEmpty) _pollCard(p),
                       _checklistCard(p),
+                      if (Session.feature('live_location')) LocationCard(plan: p),
                     ]),
                   ),
                   Positioned(
@@ -194,7 +212,7 @@ class _PlanScreenState extends State<PlanScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: Text('${(p['squad'] as Map)['name']} ${(p['squad'] as Map)['emoji']}',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.sub)),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.sub)),
           ),
           RoundButton(Icons.more_horiz_rounded, tooltip: 'Plan options', onTap: _more),
         ]),
@@ -212,6 +230,7 @@ class _PlanScreenState extends State<PlanScreen> {
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (t != null) Chip2('${whenLabel(t)} · ${countdown(t)}', icon: Icons.schedule_rounded),
+            if (p['repeat_weekly'] == true) Chip2(tr('Every week'), icon: Icons.repeat_rounded),
             if ((p['location'] as String).isNotEmpty)
               Pressable(
                 onTap: () => launchUrl(Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': p['location']}),
@@ -223,7 +242,7 @@ class _PlanScreenState extends State<PlanScreen> {
           Row(children: [
             AvatarStack(going, size: 32),
             const SizedBox(width: 10),
-            Text('${going.length} going', style: const TextStyle(fontWeight: FontWeight.w700, color: C.sub)),
+            Text('${going.length} going', style: TextStyle(fontWeight: FontWeight.w700, color: C.sub)),
           ]),
         ]),
       ),
@@ -239,7 +258,7 @@ class _PlanScreenState extends State<PlanScreen> {
         child: AppCard(
           margin: const EdgeInsets.only(bottom: 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('You in?', style: TextStyle(fontWeight: FontWeight.w700, color: C.muted)),
+            Text(tr('You in?'), style: TextStyle(fontWeight: FontWeight.w700, color: C.muted)),
             const SizedBox(height: 10),
             Row(children: [
               for (final (key, label) in const [('in', "I'm in 🙌"), ('maybe', 'Maybe 🤔'), ('out', 'Out 😔')])
@@ -261,7 +280,7 @@ class _PlanScreenState extends State<PlanScreen> {
                         child: AnimatedDefaultTextStyle(
                           duration: Motion.s.d(300),
                           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: mine == key ? Colors.white : C.blue),
-                          child: Text(label),
+                          child: Text(tr(label)),
                         ),
                       ),
                     ),
@@ -291,9 +310,9 @@ class _PlanScreenState extends State<PlanScreen> {
           Row(children: [
             Expanded(child: Text(poll['question'] as String, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
             if (closed)
-              const Chip2('closed', bg: C.cloud, fg: C.muted)
+              Chip2(tr('closed'), bg: C.cloud, fg: C.muted)
             else if (closes != null)
-              Chip2('closes ${countdown(closes)}', bg: C.sparkBg, fg: const Color(0xFFB8571A)),
+              Chip2('closes ${countdown(closes)}', bg: C.sparkBg, fg: C.sparkInk),
           ]),
           if (winner != null)
             PopIn(
@@ -304,7 +323,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 child: Row(children: [
                   const Text('🏆', style: TextStyle(fontSize: 20)),
                   const SizedBox(width: 10),
-                  Expanded(child: Text('Winner: ${winner['label']}', style: const TextStyle(fontWeight: FontWeight.w800, color: C.green))),
+                  Expanded(child: Text('Winner: ${winner['label']}', style: TextStyle(fontWeight: FontWeight.w800, color: C.green))),
                 ]),
               ),
             ),
@@ -328,8 +347,8 @@ class _PlanScreenState extends State<PlanScreen> {
                       height: 22,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: o['voted'] == true ? C.blue : Colors.white,
-                        border: Border.all(color: o['voted'] == true ? C.blue : const Color(0xFFC9D8EC), width: 2),
+                        color: o['voted'] == true ? C.blue : C.card,
+                        border: Border.all(color: o['voted'] == true ? C.blue : C.edge, width: 2),
                       ),
                       child: o['voted'] == true ? const Icon(Icons.check_rounded, size: 14, color: Colors.white) : null,
                     ),
@@ -338,7 +357,7 @@ class _PlanScreenState extends State<PlanScreen> {
                     AnimatedSwitcher(
                       duration: Motion.s.d(250),
                       transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                      child: Text('${o['votes']}', key: ValueKey(o['votes']), style: const TextStyle(fontWeight: FontWeight.w800, color: C.sub)),
+                      child: Text('${o['votes']}', key: ValueKey(o['votes']), style: TextStyle(fontWeight: FontWeight.w800, color: C.sub)),
                     ),
                   ]),
                   const SizedBox(height: 8),
@@ -348,7 +367,7 @@ class _PlanScreenState extends State<PlanScreen> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         (o['voters'] as List).map((id) => (people['$id'] as Map?)?['name'] ?? 'someone').join(', '),
-                        style: const TextStyle(fontSize: 12, color: C.muted),
+                        style: TextStyle(fontSize: 12, color: C.muted),
                       ),
                     ),
                 ]),
@@ -363,7 +382,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 _newOption.clear();
                 _do(Api.post('/plans/${widget.planId}/options', {'label': v.trim()}));
               },
-              decoration: const InputDecoration(hintText: '+ Add an option', filled: false, border: InputBorder.none, focusedBorder: InputBorder.none),
+              decoration: InputDecoration(hintText: tr('+ Add an option'), filled: false, border: InputBorder.none, focusedBorder: InputBorder.none),
             ),
         ]),
       ),
@@ -376,7 +395,7 @@ class _PlanScreenState extends State<PlanScreen> {
       delay: Motion.s.d(240),
       child: AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text("Who's bringing what", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(tr("Who's bringing what"), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           for (final it in items)
             Padding(
@@ -389,9 +408,9 @@ class _PlanScreenState extends State<PlanScreen> {
                     width: 26,
                     height: 26,
                     decoration: BoxDecoration(
-                      color: it['done'] == true ? C.blue : Colors.white,
+                      color: it['done'] == true ? C.blue : C.card,
                       borderRadius: BorderRadius.circular(9),
-                      border: Border.all(color: it['done'] == true ? C.blue : const Color(0xFFC9D8EC), width: 2),
+                      border: Border.all(color: it['done'] == true ? C.blue : C.edge, width: 2),
                     ),
                     child: it['done'] == true ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
                   ),
@@ -402,7 +421,7 @@ class _PlanScreenState extends State<PlanScreen> {
                     duration: Motion.s.d(250),
                     style: TextStyle(
                       fontSize: 14.5,
-                      color: it['done'] == true ? C.muted : C.night,
+                      color: it['done'] == true ? C.muted : C.ink,
                       decoration: it['done'] == true ? TextDecoration.lineThrough : TextDecoration.none,
                     ),
                     child: Text('${it['text']}'),
@@ -416,13 +435,13 @@ class _PlanScreenState extends State<PlanScreen> {
                     child: Row(children: [
                       Avatar(Map<String, dynamic>.from(it['claimed_by'] as Map), size: 22),
                       const SizedBox(width: 6),
-                      Text('${(it['claimed_by'] as Map)['name']}', style: const TextStyle(fontSize: 12, color: C.muted)),
+                      Text('${(it['claimed_by'] as Map)['name']}', style: TextStyle(fontSize: 12, color: C.muted)),
                     ]),
                   )
                 else
                   TextButton(
                     onPressed: () => _do(Api.patch('/checklist/${it['id']}', {'claim': true})),
-                    child: const Text("I'll bring it", style: TextStyle(fontWeight: FontWeight.w700)),
+                    child: Text(tr("I'll bring it"), style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
               ]),
             ),
@@ -434,7 +453,7 @@ class _PlanScreenState extends State<PlanScreen> {
               _newItem.clear();
               _do(Api.post('/plans/${widget.planId}/checklist', {'text': v.trim()}));
             },
-            decoration: const InputDecoration(hintText: '+ Add something to bring', filled: false, border: InputBorder.none, focusedBorder: InputBorder.none),
+            decoration: InputDecoration(hintText: tr('+ Add something to bring'), filled: false, border: InputBorder.none, focusedBorder: InputBorder.none),
           ),
         ]),
       ),

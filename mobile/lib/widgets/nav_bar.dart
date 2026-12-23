@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
+import '../motion/extras.dart';
 import '../motion/motion.dart';
 
 /// The floating dark navigation from the design:
@@ -36,7 +38,7 @@ class FloatingNav extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: C.blue,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 4),
+                    border: Border.all(color: C.card, width: 4),
                     boxShadow: [BoxShadow(color: C.blue.withOpacity(.4), blurRadius: 24, offset: const Offset(0, 10))],
                   ),
                   child: AnimatedRotation(
@@ -79,16 +81,19 @@ class _Tab extends StatelessWidget {
             duration: d,
             curve: curve,
             height: 56,
-            padding: EdgeInsets.only(left: 8, right: selected ? 22 : 8),
-            decoration: BoxDecoration(color: C.night, borderRadius: BorderRadius.circular(99), boxShadow: C.dark()),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), boxShadow: Motion.s.blur ? null : C.deep()),
+            child: Glass(
+              color: C.night,
+              child: Padding(
+                padding: EdgeInsets.only(left: 8, right: selected ? 22 : 8),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
               AnimatedContainer(
                 duration: d,
                 curve: curve,
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: selected ? Colors.white : C.night, shape: BoxShape.circle),
-                child: Icon(icon, size: 21, color: selected ? C.night : Colors.white),
+                decoration: BoxDecoration(color: selected ? Colors.white : Colors.transparent, shape: BoxShape.circle),
+                child: Icon(icon, size: 21, color: selected ? const Color(0xFF0E1726) : Colors.white),
               ),
               AnimatedSize(
                 duration: d,
@@ -96,11 +101,13 @@ class _Tab extends StatelessWidget {
                 child: selected
                     ? Padding(
                         padding: const EdgeInsets.only(left: 10),
-                        child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+                        child: Text(tr(label), style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
                       )
                     : const SizedBox.shrink(),
               ),
             ]),
+              ),
+            ),
           ),
           if (badge > 0) Positioned(right: -2, top: -2, child: _Dot(badge)),
         ]),
@@ -118,7 +125,7 @@ class _Dot extends StatelessWidget {
         child: Container(
           width: 14,
           height: 14,
-          decoration: BoxDecoration(color: C.spark, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+          decoration: BoxDecoration(color: C.spark, shape: BoxShape.circle, border: Border.all(color: C.card, width: 2)),
         ),
       );
 }

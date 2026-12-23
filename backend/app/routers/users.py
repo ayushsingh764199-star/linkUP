@@ -4,10 +4,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from ..common import iso, notify, user_brief
+from ..common import has_plus, hidden_from, iso, notify, user_brief
 from ..database import get_db
-from ..models import Comment, Expense, Follow, Membership, Message, Notification, Post, Squad, User
-from ..security import current_user, verify_password
+from ..models import Block, Comment, Expense, Follow, Membership, Message, Notification, Post, Squad, User, UserExtra
+from ..realtime import hub
+from ..security import confirm_password, current_user
 from ..storage import delete_files, save_upload, url
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -27,7 +28,11 @@ def is_following(db: Session, follower: int, following: int) -> bool:
 
 
 def me_json(db: Session, u: User) -> dict:
-    return {**user_brief(u), "email": u.email, "bio": u.bio, "upi_id": u.upi_id, **counts(db, u.id)}
+    x = db.get(UserExtra, u.id)
+    return {**user_brief(u), "email": u.email, "bio": u.bio, "upi_id": u.upi_id, **counts(db, u.id),
+            "is_admin": bool(x and x.is_admin), "two_step": bool(x and x.totp_on), "plus": has_plus(db, u.id),
+            "muted": [k for k in (x.muted_kinds if x else "").split(",") if k],
+            "hidden_ids": sorted(hidden_from(db, u.id))}
 
 
 def profile_json(db: Session, u: User, viewer: User) -> dict:
@@ -78,7 +83,8 @@ def search(q: str, me: User = Depends(current_user), db: Session = Depends(get_d
     if not q:
         return []
     like = f"%{q}%"
-    rows = db.scalars(select(User).where(or_(User.username.like(like), func.lower(User.name).like(like)))
+    rows = db.scalars(select(User).where(or_(User.username.like(like), func.lower(User.name).like(like)),
+                                         User.id.not_in(hidden_from(db, me.id)))
                       .order_by(User.username).limit(25))
     return [{**user_brief(u), "is_following": is_following(db, me.id, u.id)} for u in rows]
 
@@ -89,7 +95,8 @@ def suggested(me: User = Depends(current_user), db: Session = Depends(get_db)):
     my_squads = select(Membership.squad_id).where(Membership.user_id == me.id)
     already = select(Follow.following_id).where(Follow.follower_id == me.id)
     rows = db.scalars(select(User).join(Membership, Membership.user_id == User.id)
-                      .where(Membership.squad_id.in_(my_squads), User.id != me.id, User.id.not_in(already))
+                      .where(Membership.squad_id.in_(my_squads), User.id != me.id, User.id.not_in(already),
+                             User.id.not_in(hidden_from(db, me.id)))
                       .distinct().limit(20))
     return [user_brief(u) for u in rows]
 
@@ -121,8 +128,7 @@ class DeleteIn(BaseModel):
 
 @router.post("/me/delete")
 def delete_account(body: DeleteIn, me: User = Depends(current_user), db: Session = Depends(get_db)):
-    if not verify_password(body.password, me.password_hash):
-        raise HTTPException(403, "Wrong password")
+    confirm_password(me, body.password)
     # Personal data is wiped. The row itself stays as "Deleted user" so friends'
     # money balances and old chat stay correct (they reference this user id).
     files = [me.avatar]
@@ -134,13 +140,15 @@ def delete_account(body: DeleteIn, me: User = Depends(current_user), db: Session
     me.bio, me.avatar, me.upi_id, me.password_hash = "", None, None, "!"
     for model, col in ((Post, Post.author_id), (Comment, Comment.user_id), (Follow, Follow.follower_id),
                        (Follow, Follow.following_id), (Membership, Membership.user_id),
-                       (Notification, Notification.user_id)):
+                       (Notification, Notification.user_id), (Block, Block.blocker_id),
+                       (Block, Block.blocked_id), (UserExtra, UserExtra.user_id)):
         for row in db.scalars(select(model).where(col == me.id)):
             db.delete(row)
     for m in db.scalars(select(Message).where(Message.user_id == me.id)):
         files.append(m.image)
         m.text, m.image = "", None
     db.commit()
+    hub.kick(me.id)
     delete_files(*files)
     return {"deleted": True}
 
@@ -148,7 +156,7 @@ def delete_account(body: DeleteIn, me: User = Depends(current_user), db: Session
 @router.get("/{username}")
 def profile(username: str, me: User = Depends(current_user), db: Session = Depends(get_db)):
     u = db.scalar(select(User).where(User.username == username.lower()))
-    if not u:
+    if not u or u.id in hidden_from(db, me.id):
         raise HTTPException(404, "User not found")
     return profile_json(db, u, me)
 
@@ -156,7 +164,7 @@ def profile(username: str, me: User = Depends(current_user), db: Session = Depen
 @router.post("/{user_id}/follow")
 def follow(user_id: int, me: User = Depends(current_user), db: Session = Depends(get_db)):
     target = db.get(User, user_id)
-    if not target:
+    if not target or user_id in hidden_from(db, me.id):
         raise HTTPException(404, "User not found")
     if target.id == me.id:
         raise HTTPException(400, "You can't follow yourself")

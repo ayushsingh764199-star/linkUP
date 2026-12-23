@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/format.dart';
 import '../core/session.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
@@ -90,9 +91,9 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * .85,
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 30), children: [
-          const Text('Add expense', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+          Text(tr('Add expense'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
           const SizedBox(height: 14),
-          TextField(controller: _desc, maxLength: 100, decoration: const InputDecoration(labelText: 'What was it?', hintText: 'Dinner at the shack', counterText: '')),
+          TextField(controller: _desc, maxLength: 100, decoration: InputDecoration(labelText: tr('What was it?'), hintText: tr('Dinner at the shack'), counterText: '')),
           const SizedBox(height: 10),
           TextField(
             controller: _amount,
@@ -119,11 +120,11 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
           ),
           const Heading('Split', padding: EdgeInsets.fromLTRB(2, 18, 2, 8)),
           SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'equal', label: Text('Equal')),
+            segments: [
+              ButtonSegment(value: 'equal', label: Text(tr('Equal'))),
               ButtonSegment(value: 'exact', label: Text('₹')),
               ButtonSegment(value: 'percent', label: Text('%')),
-              ButtonSegment(value: 'shares', label: Text('Shares')),
+              ButtonSegment(value: 'shares', label: Text(tr('Shares'))),
             ],
             selected: {_mode},
             onSelectionChanged: (s) => setState(() => _mode = s.first),
@@ -146,7 +147,7 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
                   Expanded(child: Text(m['id'] == Session.myId ? 'You' : '${m['name']}', style: const TextStyle(fontWeight: FontWeight.w600))),
                   if (_people.contains(m['id']))
                     _mode == 'equal'
-                        ? Text(_hint(m['id'] as int), style: const TextStyle(color: C.muted, fontWeight: FontWeight.w700))
+                        ? Text(_hint(m['id'] as int), style: TextStyle(color: C.muted, fontWeight: FontWeight.w700))
                         : SizedBox(
                             width: 96,
                             child: TextField(

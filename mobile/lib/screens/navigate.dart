@@ -25,7 +25,7 @@ Future<void> openTarget(BuildContext context, Map<String, dynamic> data) async {
         final plan = Map<String, dynamic>.from(await Api.get('/plans/${data['plan_id']}') as Map);
         if (context.mounted) await push(context, DumpScreen(plan: plan));
       case 'squad' || 'chat':
-        await push(context, SquadScreen(squadId: data['squad_id'] as int));
+        await push(context, SquadScreen(squadId: data['squad_id'] as int, initialTab: data['tab'] as int? ?? 0));
       case 'money':
         await push(context, MoneyScreen(squadId: data['squad_id'] as int));
     }

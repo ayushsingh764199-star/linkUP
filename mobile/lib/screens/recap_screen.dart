@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
@@ -96,7 +97,7 @@ class _RecapScreenState extends State<RecapScreen> with SingleTickerProviderStat
                       const SizedBox(height: 30),
                       FadeSlideIn(
                         delay: Motion.s.d(450),
-                        child: const Text('same time next year? 🔁', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+                        child: Text(tr('same time next year? 🔁'), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
                       ),
                     ]),
                   ),

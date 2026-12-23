@@ -19,6 +19,12 @@ from app.main import app
 def fresh_db():
     from app import ratelimit
     ratelimit.reset_all()
+    from app import security
+    from app.routers import discover, platform
+    security._seen.clear()
+    discover._cache.clear()
+    for w in (discover._calls, platform._errors, platform._feedback):
+        w.events.clear()
     ratelimit.MAX_SIGNUPS_PER_IP = 1000  # tests sign up many users from one "IP"
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)

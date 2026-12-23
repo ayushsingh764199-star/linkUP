@@ -220,7 +220,7 @@ class BurstState extends State<Burst> with SingleTickerProviderStateMixin {
     final n = widget.style == BurstStyle.hearts ? (Motion.s.particles ~/ 2) : Motion.s.particles;
     if (n == 0 || !Motion.s.confetti) return;
     final r = math.Random();
-    const colors = [C.blue, C.sky, C.spark, C.heart, Color(0xFF3ECF8E), Color(0xFFFFD23F)];
+    final colors = [C.blue, C.sky, C.spark, C.heart, Color(0xFF3ECF8E), Color(0xFFFFD23F)];
     _parts = List.generate(n, (i) {
       final angle = widget.style == BurstStyle.hearts ? (i / n) * math.pi * 2 : -math.pi / 2 + (r.nextDouble() - .5) * 2.2;
       final speed = widget.style == BurstStyle.hearts ? 60 + r.nextDouble() * 40 : 180 + r.nextDouble() * 160;

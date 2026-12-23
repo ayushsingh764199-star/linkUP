@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
 import '../core/format.dart';
 import '../core/live.dart';
 import '../core/session.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
@@ -82,6 +84,15 @@ class _MoneyViewState extends State<MoneyView> with AutomaticKeepAliveClientMixi
     final from = d['from'] as Map;
     if (!await confirm(context, 'Got paid by ${from['name']}?', 'Mark ${rupees(d['amount_paise'] as int)} as received.', yes: 'Received')) return;
     await _settle(Session.myId, d['amount_paise'] as int, from: from['id'] as int, key: '${from['id']}-${Session.myId}');
+  }
+
+  Future<void> _report() async {
+    try {
+      final bytes = await Api.download('/squads/${widget.squadId}/expenses.csv');
+      await Share.shareXFiles([XFile.fromData(bytes, mimeType: 'text/csv', name: 'linkup-expenses.csv')]);
+    } catch (e) {
+      if (mounted) toast(context, e);
+    }
   }
 
   Future<void> _settle(int to, int amount, {int? from, required String key}) async {
@@ -163,13 +174,13 @@ class _MoneyViewState extends State<MoneyView> with AutomaticKeepAliveClientMixi
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: C.sparkBg, borderRadius: BorderRadius.circular(18)),
-                child: const Text('Tip: add your UPI ID in Edit profile so friends can pay you back in one tap.',
+                child: Text(tr('Tip: add your UPI ID in Edit profile so friends can pay you back in one tap.'),
                     style: TextStyle(fontSize: 13, color: Color(0xFF8A4A1F))),
               ),
             ),
           const Heading('Settle up', padding: EdgeInsets.fromLTRB(6, 22, 6, 10)),
           if (mine.isEmpty)
-            const Padding(padding: EdgeInsets.all(8), child: Text('Nothing to settle for you 🎉', style: TextStyle(color: C.muted)))
+            Padding(padding: EdgeInsets.all(8), child: Text(tr('Nothing to settle for you 🎉'), style: TextStyle(color: C.muted)))
           else
             for (final (i, d) in mine.indexed) _debtRow(d, i),
           if (others.isNotEmpty) ...[
@@ -178,12 +189,17 @@ class _MoneyViewState extends State<MoneyView> with AutomaticKeepAliveClientMixi
               Padding(
                 padding: const EdgeInsets.only(bottom: 6, left: 6),
                 child: Text('${(d['from'] as Map)['name']} → ${(d['to'] as Map)['name']}  ${rupees(d['amount_paise'] as int)}',
-                    style: const TextStyle(color: C.sub)),
+                    style: TextStyle(color: C.sub)),
               ),
           ],
-          Heading(widget.planId == null ? 'Recent' : 'This plan', padding: const EdgeInsets.fromLTRB(6, 18, 6, 10)),
+          Heading(widget.planId == null ? 'Recent' : 'This plan',
+              padding: const EdgeInsets.fromLTRB(6, 18, 0, 10),
+              trailing: _expenses.isEmpty
+                  ? null
+                  : TextButton.icon(
+                      onPressed: _report, icon: const Icon(Icons.table_view_rounded, size: 18), label: Text(tr('Expense report (Excel)')))),
           if (_expenses.isEmpty)
-            const Padding(padding: EdgeInsets.all(8), child: Text('No expenses yet', style: TextStyle(color: C.muted)))
+            Padding(padding: EdgeInsets.all(8), child: Text(tr('No expenses yet'), style: TextStyle(color: C.muted)))
           else
             AppCard(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
@@ -227,7 +243,7 @@ class _MoneyViewState extends State<MoneyView> with AutomaticKeepAliveClientMixi
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(iOwe ? 'You owe ${other['name']}' : '${other['name']} owes you', style: const TextStyle(fontWeight: FontWeight.w700)),
               Text(rupees(d['amount_paise'] as int),
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: iOwe ? const Color(0xFFB8571A) : C.green)),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: iOwe ? C.sparkInk : C.green)),
             ]),
           ),
           if (iOwe)
@@ -236,11 +252,11 @@ class _MoneyViewState extends State<MoneyView> with AutomaticKeepAliveClientMixi
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                 decoration: BoxDecoration(color: C.spark, borderRadius: BorderRadius.circular(99)),
-                child: const Text('Pay', style: TextStyle(fontWeight: FontWeight.w800, color: C.night)),
+                child: Text(tr('Pay'), style: TextStyle(fontWeight: FontWeight.w800, color: C.night)),
               ),
             )
           else
-            TextButton(onPressed: () => _received(d), child: const Text('Mark received', style: TextStyle(fontWeight: FontWeight.w700))),
+            TextButton(onPressed: () => _received(d), child: Text(tr('Mark received'), style: TextStyle(fontWeight: FontWeight.w700))),
         ]),
       ),
     );
@@ -257,21 +273,21 @@ class _MoneyViewState extends State<MoneyView> with AutomaticKeepAliveClientMixi
           width: 40,
           height: 40,
           decoration: BoxDecoration(color: C.cloud, borderRadius: BorderRadius.circular(14)),
-          child: const Icon(Icons.receipt_long_rounded, color: C.blue, size: 20),
+          child: Icon(Icons.receipt_long_rounded, color: C.blue, size: 20),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${e['description']}', style: const TextStyle(fontWeight: FontWeight.w600)),
             Text('${mine ? 'You' : paidBy?['name'] ?? 'Someone'} paid · split ${(e['shares'] as List).length} ways · ${timeAgo(e['created_at'])}',
-                style: const TextStyle(fontSize: 12, color: C.muted)),
+                style: TextStyle(fontSize: 12, color: C.muted)),
           ]),
         ),
         Text(rupees(e['amount_paise'] as int), style: const TextStyle(fontWeight: FontWeight.w700)),
         if (mine)
           IconButton(
             tooltip: 'Delete expense',
-            icon: const Icon(Icons.close_rounded, size: 18, color: C.muted),
+            icon: Icon(Icons.close_rounded, size: 18, color: C.muted),
             onPressed: () async {
               if (!await confirm(context, 'Delete "${e['description']}"?', 'Balances will update for everyone.', yes: 'Delete', danger: true)) return;
               try {
@@ -320,7 +336,7 @@ class MoneyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: Container(
-          decoration: const BoxDecoration(gradient: C.topWash),
+          decoration: BoxDecoration(gradient: C.topWash),
           child: SafeArea(
             child: Column(children: [
               Padding(

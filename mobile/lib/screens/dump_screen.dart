@@ -129,7 +129,7 @@ class _DumpScreenState extends State<DumpScreen> {
     final items = _items;
     final people = {for (final m in items ?? const <Map<String, dynamic>>[]) (m['uploader'] as Map)['id']}.length;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: C.bg,
       body: SafeArea(
         child: CustomScrollView(slivers: [
           SliverToBoxAdapter(

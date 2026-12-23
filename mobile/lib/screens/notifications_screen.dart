@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/api.dart';
 import '../core/format.dart';
 import '../core/live.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
@@ -75,7 +76,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final items = _items;
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: C.topWash),
+        decoration: BoxDecoration(gradient: C.topWash),
         child: SafeArea(
           bottom: false,
           child: Column(children: [
@@ -84,7 +85,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               child: Row(children: [
                 RoundButton(Icons.arrow_back_rounded, tooltip: 'Back', onTap: () => Navigator.pop(context)),
                 const SizedBox(width: 12),
-                const Text('Notifications', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                Text(tr('Notifications'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
               ]),
             ),
             Expanded(
@@ -114,7 +115,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     margin: const EdgeInsets.only(bottom: 10),
                                     padding: const EdgeInsets.all(14),
                                     decoration: BoxDecoration(
-                                      color: n['read'] == true ? Colors.white : const Color(0xFFF0F7FF),
+                                      color: n['read'] == true ? C.card : C.cloud,
                                       borderRadius: BorderRadius.circular(24),
                                       boxShadow: C.soft(.06),
                                     ),
@@ -131,11 +132,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                           Text(n['title'] as String, style: const TextStyle(fontWeight: FontWeight.w700)),
                                           if ((n['body'] as String).isNotEmpty)
                                             Text(n['body'] as String, maxLines: 2, overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(color: C.muted, fontSize: 13)),
+                                                style: TextStyle(color: C.muted, fontSize: 13)),
                                         ]),
                                       ),
                                       const SizedBox(width: 8),
-                                      Text(timeAgo(n['created_at']), style: const TextStyle(color: C.muted, fontSize: 12)),
+                                      Text(timeAgo(n['created_at']), style: TextStyle(color: C.muted, fontSize: 12)),
                                     ]),
                                   ),
                                 ),

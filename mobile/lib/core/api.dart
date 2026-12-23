@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiException implements Exception {
   final int status;
@@ -58,7 +59,7 @@ class Api {
     return path.startsWith('http') ? path : '$base$path';
   }
 
-  static String get wsUrl => '${base.replaceFirst('http', 'ws')}/ws?token=$token';
+  static String get wsUrl => '${base.replaceFirst('http', 'ws')}/ws';
 
   static dynamic _decode(http.Response res) {
     dynamic body;
@@ -93,8 +94,37 @@ class Api {
     }
   }
 
-  static Future<dynamic> get(String path, [Map<String, dynamic>? q]) =>
-      _guard(() async => _decode(await http.get(uri(path, q), headers: _headers)));
+  /// True while the app is showing saved copies because the server can't be reached.
+  static final offline = ValueNotifier<bool>(false);
+
+  static final _keep = RegExp(r'^/(feed|squads|config|plans/upcoming|plans/\d+(/media)?|squads/\d+(/(plans|messages|balances|expenses|fun|fun-polls))?)$');
+
+  static Future<dynamic> get(String path, [Map<String, dynamic>? q]) async {
+    final keep = (q == null || q.values.every((v) => v == null)) && _keep.hasMatch(path);
+    final asked = token;
+    try {
+      final r = await _guard(() async => _decode(await http.get(uri(path, q), headers: _headers)));
+      offline.value = false;
+      if (keep && token == asked && token != null) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('c:$path', jsonEncode(r)).catchError((_) => false); // storage full: just skip
+      }
+      return r;
+    } on ApiException catch (e) {
+      if (e.status != 0 || !keep) rethrow;
+      final saved = (await SharedPreferences.getInstance()).getString('c:$path');
+      if (saved == null) rethrow;
+      offline.value = true;
+      return jsonDecode(saved);
+    }
+  }
+
+  /// Download a file (e.g. an expense report).
+  static Future<Uint8List> download(String path) => _guard(() async {
+        final res = await http.get(uri(path), headers: _headers);
+        if (res.statusCode >= 400) _decode(res); // throws the server's message
+        return res.bodyBytes;
+      });
 
   static Future<dynamic> post(String path, [Object? body]) =>
       _guard(() async => _decode(await http.post(uri(path), headers: _headers, body: jsonEncode(body ?? {}))));

@@ -108,7 +108,9 @@ class FloodGuard(BaseHTTPMiddleware):
     """Answers 429 to any IP sending more than MAX_REQ_PER_SECOND requests in a second."""
 
     async def dispatch(self, request, call_next):
-        if request.url.path != "/health":
+        path = request.url.path
+        # Photos don't count: opening one album can load 50 thumbnails in a second.
+        if path != "/health" and not path.startswith("/media/"):
             if requests_ip.add(client_ip(request)) > MAX_REQ_PER_SECOND:
                 return JSONResponse({"detail": "Slow down — too many requests."}, status_code=429,
                                     headers={"Retry-After": "1"})

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
@@ -62,7 +63,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final showing = _q.text.trim().isEmpty ? _suggested : _results;
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: C.topWash),
+        decoration: BoxDecoration(gradient: C.topWash),
         child: SafeArea(
           child: Column(children: [
             Padding(
@@ -80,9 +81,9 @@ class _SearchScreenState extends State<SearchScreen> {
                         autofocus: true,
                         onChanged: _changed,
                         decoration: InputDecoration(
-                          hintText: 'Search people',
+                          hintText: tr('Search people'),
                           prefixIcon: const Icon(Icons.search_rounded),
-                          fillColor: Colors.white,
+                          fillColor: C.card,
                           suffixIcon: _loading
                               ? const Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(strokeWidth: 2))
                               : null,
@@ -98,7 +99,7 @@ class _SearchScreenState extends State<SearchScreen> {
               child: showing.isEmpty
                   ? Center(
                       child: Text(_q.text.trim().isEmpty ? 'Search for friends by name or @username' : 'No one found',
-                          style: const TextStyle(color: C.muted)))
+                          style: TextStyle(color: C.muted)))
                   : ListView.builder(
                       itemCount: showing.length,
                       itemBuilder: (_, i) => FadeSlideIn(

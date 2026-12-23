@@ -6,12 +6,16 @@ import '../core/api.dart';
 import '../core/format.dart';
 import '../core/live.dart';
 import '../core/session.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
+import '../motion/extras.dart';
 import '../motion/motion.dart';
 import '../widgets/common.dart';
 import '../widgets/post_card.dart';
 import 'create_post_screen.dart';
+import 'discover_screen.dart';
+import 'dump_screen.dart';
 import 'notifications_screen.dart';
 import 'plan_screen.dart';
 import 'profile_screen.dart';
@@ -31,6 +35,7 @@ class HomeScreenState extends State<HomeScreen> {
   List<Map<String, dynamic>>? _feed;
   List<Map<String, dynamic>> _plans = [];
   List<Map<String, dynamic>> _suggested = [];
+  List<Map<String, dynamic>> _memories = [];
   bool _loadingMore = false, _end = false;
   String? _error;
   final _scroll = ScrollController();
@@ -57,6 +62,7 @@ class HomeScreenState extends State<HomeScreen> {
     try {
       final feed = await Api.get('/feed') as List;
       await _loadPlans();
+      _loadMemories();
       if (feed.isEmpty) {
         final s = await Api.get('/users/suggested') as List;
         _suggested = s.map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -76,6 +82,13 @@ class HomeScreenState extends State<HomeScreen> {
     try {
       final p = await Api.get('/plans/upcoming') as List;
       if (mounted) setState(() => _plans = p.map((e) => Map<String, dynamic>.from(e as Map)).toList());
+    } catch (_) {}
+  }
+
+  Future<void> _loadMemories() async {
+    try {
+      final r = await Api.get('/memories') as List;
+      if (mounted) setState(() => _memories = r.map((e) => Map<String, dynamic>.from(e as Map)).toList());
     } catch (_) {}
   }
 
@@ -110,19 +123,24 @@ class HomeScreenState extends State<HomeScreen> {
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.groups_rounded), title: const Text('My squads'), onTap: () {
+          ListTile(leading: const Icon(Icons.groups_rounded), title: Text(tr('My squads')), onTap: () {
             Navigator.pop(ctx);
             widget.onOpenSquads();
           }),
-          ListTile(leading: const Icon(Icons.person_search_rounded), title: const Text('Find friends'), onTap: () {
+          ListTile(leading: const Icon(Icons.person_search_rounded), title: Text(tr('Find friends')), onTap: () {
             Navigator.pop(ctx);
             push(context, const SearchScreen());
           }),
-          ListTile(leading: const Icon(Icons.notifications_rounded), title: const Text('Notifications'), onTap: () {
+          if (Session.feature('discover'))
+            ListTile(leading: const Icon(Icons.explore_rounded), title: Text(tr('Find places')), onTap: () {
+              Navigator.pop(ctx);
+              push(context, const DiscoverScreen());
+            }),
+          ListTile(leading: const Icon(Icons.notifications_rounded), title: Text(tr('Notifications')), onTap: () {
             Navigator.pop(ctx);
             push(context, const NotificationsScreen());
           }),
-          ListTile(leading: const Icon(Icons.logout_rounded), title: const Text('Log out'), onTap: () {
+          ListTile(leading: const Icon(Icons.logout_rounded), title: Text(tr('Log out')), onTap: () {
             Navigator.pop(ctx);
             Session.logout();
           }),
@@ -135,7 +153,7 @@ class HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final feed = _feed;
     return Container(
-      decoration: const BoxDecoration(gradient: C.topWash),
+      decoration: BoxDecoration(gradient: C.topWash),
       child: SafeArea(
         bottom: false,
         child: RefreshIndicator(
@@ -146,6 +164,7 @@ class HomeScreenState extends State<HomeScreen> {
             SliverToBoxAdapter(child: _topBar()),
             SliverToBoxAdapter(child: _stories()),
             if (_plans.isNotEmpty) SliverToBoxAdapter(child: _upcoming()),
+            for (final m in _memories) SliverToBoxAdapter(child: _memory(m)),
             if (_error != null && feed == null)
               SliverToBoxAdapter(child: EmptyState(title: 'Hmm, no connection', body: _error!, action: PillButton('Try again', onTap: refresh)))
             else if (feed == null)
@@ -176,7 +195,7 @@ class HomeScreenState extends State<HomeScreen> {
         child: Row(children: [
           RoundButton(Icons.menu_rounded, tooltip: 'Menu', onTap: _menu),
           const SizedBox(width: 12),
-          const Expanded(child: Text('Home', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
+          Expanded(child: Text(tr('Home'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
           ValueListenableBuilder<int>(
             valueListenable: Live.unread,
             builder: (_, n, __) => Pressable(
@@ -184,7 +203,7 @@ class HomeScreenState extends State<HomeScreen> {
               child: Container(
                 height: 44,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99), boxShadow: C.soft(.12)),
+                decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(99), boxShadow: C.soft(.12)),
                 child: Row(children: [
                   Icon(n > 0 ? Icons.notifications_active_rounded : Icons.notifications_none_rounded, size: 20),
                   const SizedBox(width: 6),
@@ -228,7 +247,7 @@ class HomeScreenState extends State<HomeScreen> {
                     Stack(clipBehavior: Clip.none, children: [
                       Container(
                         padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), boxShadow: C.soft(.14)),
+                        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(20), boxShadow: C.soft(.14)),
                         child: ValueListenableBuilder(valueListenable: Session.me, builder: (_, m, __) => Avatar(m, size: 46, radius: .34)),
                       ),
                       Positioned(
@@ -237,13 +256,13 @@ class HomeScreenState extends State<HomeScreen> {
                         child: Container(
                           width: 22,
                           height: 22,
-                          decoration: BoxDecoration(color: C.blue, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)),
+                          decoration: BoxDecoration(color: C.blue, shape: BoxShape.circle, border: Border.all(color: C.card, width: 3)),
                           child: const Icon(Icons.add, size: 12, color: Colors.white),
                         ),
                       ),
                     ]),
                     const SizedBox(height: 8),
-                    const Text('Your story', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: C.sub)),
+                    Text(tr('Your story'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: C.sub)),
                   ]),
                 ),
               ),
@@ -254,19 +273,19 @@ class HomeScreenState extends State<HomeScreen> {
             delay: Motion.s.stagger(i, 80),
             child: Pressable(
               onTap: () => push(context, ProfileScreen(username: a['username'] as String)),
-              child: Container(
-                width: 74,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white, width: 3),
-                  boxShadow: C.soft(.18),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(21),
-                  child: Stack(fit: StackFit.expand, children: [
-                    NetImage(a['thumb'] as String?),
-                    Positioned(top: 5, left: 5, child: Avatar(a, size: 24, ring: true)),
-                  ]),
+              child: SizedBox(
+                width: 76,
+                child: StoryRing(
+                  child: Padding(
+                    padding: const EdgeInsets.all(2),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(19),
+                      child: Stack(fit: StackFit.expand, children: [
+                        NetImage(a['thumb'] as String?),
+                        Positioned(top: 5, left: 5, child: Avatar(a, size: 24, ring: true)),
+                      ]),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -299,7 +318,7 @@ class HomeScreenState extends State<HomeScreen> {
                 child: Container(
                   width: 250,
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26), boxShadow: C.soft()),
+                  decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(26), boxShadow: C.soft()),
                   child: Row(children: [
                     Container(
                       width: 54,
@@ -308,7 +327,7 @@ class HomeScreenState extends State<HomeScreen> {
                       child: t == null
                           ? Center(child: Text(squad['emoji'] as String, style: const TextStyle(fontSize: 24)))
                           : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                              Text(weekday(t).toUpperCase(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: C.blue)),
+                              Text(weekday(t).toUpperCase(), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: C.blue)),
                               Text('${t.day}', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.1)),
                             ]),
                     ),
@@ -320,7 +339,7 @@ class HomeScreenState extends State<HomeScreen> {
                           '$going in · ${t != null ? countdown(t) : squad['name']}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: C.muted),
+                          style: TextStyle(fontSize: 12, color: C.muted),
                         ),
                       ]),
                     ),
@@ -329,6 +348,40 @@ class HomeScreenState extends State<HomeScreen> {
               ),
             );
           },
+        ),
+      );
+
+  /// "2 years ago today: Goa trip" with a few photos. Tap to open that photo dump.
+  Widget _memory(Map<String, dynamic> m) => FadeSlideIn(
+        child: Pressable(
+          scale: .97,
+          onTap: () async {
+            try {
+              final plan = Map<String, dynamic>.from(await Api.get('/plans/${m['plan_id']}') as Map);
+              if (mounted) await push(context, DumpScreen(plan: plan));
+            } catch (e) {
+              if (mounted) toast(context, e);
+            }
+          },
+          child: AppCard(
+            margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('✨ ${tr('On this day')}', style: TextStyle(color: C.blue, fontWeight: FontWeight.w800, fontSize: 13)),
+              const SizedBox(height: 4),
+              Text('${m['title']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text('${m['years']} ${m['years'] == 1 ? 'year' : 'years'} ago · ${m['squad']}', style: TextStyle(color: C.muted, fontSize: 13)),
+              const SizedBox(height: 12),
+              Row(children: [
+                for (final p in (m['pictures'] as List).cast<String>())
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ClipRRect(borderRadius: BorderRadius.circular(16), child: AspectRatio(aspectRatio: 1, child: NetImage(p))),
+                    ),
+                  ),
+              ]),
+            ]),
+          ),
         ),
       );
 

@@ -6,6 +6,7 @@ import '../core/api.dart';
 import '../core/offline.dart';
 import '../motion/motion.dart';
 import '../widgets/common.dart';
+import '../widgets/report.dart';
 
 /// Full-screen photos: swipe sideways between them, pinch to zoom,
 /// swipe down to shrink back into the grid (the Hero animation).
@@ -87,6 +88,10 @@ class _PhotoViewerState extends State<PhotoViewer> {
                   Chip2('${_index + 1} / ${widget.items.length}', bg: Colors.white24, fg: Colors.white),
                 const Spacer(),
                 RoundButton(Icons.download_rounded, tooltip: 'Download', onTap: _download),
+                if (widget.planId != null && _cur['is_mine'] != true) ...[
+                  const SizedBox(width: 8),
+                  RoundButton(Icons.flag_outlined, tooltip: 'Report', onTap: () => reportSheet(context, 'photo', _cur['id'] as int)),
+                ],
                 if (widget.onDelete != null && _cur['is_mine'] == true) ...[
                   const SizedBox(width: 8),
                   RoundButton(Icons.delete_outline_rounded, tooltip: 'Delete', onTap: () {

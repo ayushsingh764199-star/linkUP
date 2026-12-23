@@ -4,6 +4,7 @@
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
+    LINKUP_ENV=production \
     PYTHONUNBUFFERED=1 \
     DATABASE_URL=sqlite:////data/linkup.db \
     MEDIA_DIR=/data/media

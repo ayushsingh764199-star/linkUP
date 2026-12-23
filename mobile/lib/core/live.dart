@@ -29,11 +29,16 @@ class Live {
       _scheduleRetry();
       return;
     }
+    // The token goes in the first message, not in the address (addresses get logged).
+    send({'type': 'auth', 'token': Api.token});
     _sub = _ch!.stream.listen((raw) {
-      _attempt = 0;
-      connected.value = true;
       try {
         final e = Map<String, dynamic>.from(jsonDecode(raw as String));
+        if (e['type'] == 'ready') {
+          _attempt = 0;
+          connected.value = true;
+          return;
+        }
         if (e['type'] == 'notification') unread.value = unread.value + 1;
         _events.add(e);
       } catch (_) {}

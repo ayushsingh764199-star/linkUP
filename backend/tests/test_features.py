@@ -219,7 +219,9 @@ def test_photo_dump(people):
 def test_chat_and_live_websocket(client, people):
     aarav, meera = people("aarav", "meera")
     sid = make_squad(aarav, meera)
-    with client.websocket_connect(f"/ws?token={meera.token}") as ws:
+    with client.websocket_connect("/ws") as ws:
+        ws.send_json({"type": "auth", "token": meera.token})
+        assert ws.receive_json() == {"type": "ready"}
         m = aarav.post(f"/squads/{sid}/messages", json={"text": "hey @meera tickets?"}).json()
         event = ws.receive_json()
         assert event["type"] == "message" and event["message"]["text"] == "hey @meera tickets?"
@@ -245,7 +247,8 @@ def test_websocket_rejects_bad_token(client):
     import pytest
     from starlette.websockets import WebSocketDisconnect
     with pytest.raises(WebSocketDisconnect):
-        with client.websocket_connect("/ws?token=nope") as ws:
+        with client.websocket_connect("/ws") as ws:
+            ws.send_json({"type": "auth", "token": "nope"})
             ws.receive_text()
 
 

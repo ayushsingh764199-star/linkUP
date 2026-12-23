@@ -3,12 +3,14 @@ import 'package:share_plus/share_plus.dart';
 
 import '../core/api.dart';
 import '../core/session.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
 import '../widgets/common.dart';
-import 'edit_profile_screen.dart';
+import '../widgets/report.dart';
 import 'post_detail_screen.dart';
+import 'settings_screen.dart';
 import 'users_list_screen.dart';
 
 /// Instagram-style profile. Your own (as a tab) or anyone else's (pushed).
@@ -78,7 +80,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final p = _p;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: C.bg,
       body: p == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -107,9 +109,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             top: Motion.s.parallax ? _offset * .5 : 0,
             height: 160,
             child: Container(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
-                    begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [C.sky, Color(0xFFD9ECFF), C.cloud]),
+                    begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [C.sky, C.wash, C.cloud]),
               ),
               child: const Align(
                 alignment: Alignment(1.3, -.2),
@@ -125,10 +127,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const Spacer(),
                 RoundButton(Icons.ios_share_rounded, tooltip: 'Share profile',
                     onTap: () => Share.share('Find me on LinkUp: @${p['username']}')),
+                if (!isMe) ...[
+                  const SizedBox(width: 8),
+                  RoundButton(Icons.more_horiz_rounded, tooltip: 'Report', onTap: () => reportOrBlock(context, 'user', p['id'] as int, p, onBlocked: () {
+                        if (mounted) Navigator.pop(context);
+                      })),
+                ],
                 if (isMe) ...[
                   const SizedBox(width: 8),
                   RoundButton(Icons.settings_outlined, tooltip: 'Settings', onTap: () async {
-                    await push(context, const EditProfileScreen());
+                    await push(context, const SettingsScreen());
                     _load();
                   }),
                 ],
@@ -141,7 +149,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: PopIn(
               child: Container(
                 padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(36), boxShadow: C.soft(.22)),
+                decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(36), boxShadow: C.soft(.22)),
                 child: Avatar(p, size: 92, radius: .36),
               ),
             ),
@@ -155,12 +163,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(p['name'] as String, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             Row(children: [
-              Text('@${p['username']}', style: const TextStyle(color: C.muted, fontWeight: FontWeight.w600)),
-              if (p['follows_you'] == true) ...[const SizedBox(width: 8), const Chip2('follows you')],
+              Text('@${p['username']}', style: TextStyle(color: C.muted, fontWeight: FontWeight.w600)),
+              if (p['follows_you'] == true) ...[const SizedBox(width: 8), Chip2(tr('follows you'))],
             ]),
             if ((p['bio'] as String? ?? '').isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(p['bio'] as String, style: const TextStyle(color: C.sub, height: 1.5)),
+              Text(p['bio'] as String, style: TextStyle(color: C.sub, height: 1.5)),
             ],
           ]),
         ),
@@ -170,7 +178,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Container(
           margin: const EdgeInsets.fromLTRB(20, 16, 20, 0),
           padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(color: const Color(0xFFF4F9FF), borderRadius: BorderRadius.circular(22)),
+          decoration: BoxDecoration(color: C.tint, borderRadius: BorderRadius.circular(22)),
           child: Row(children: [
             _stat('posts', p['posts'] as int),
             _stat('followers', p['followers'] as int,
@@ -194,9 +202,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 height: 50,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: p['is_following'] == true ? Colors.white : C.blue,
+                  color: p['is_following'] == true ? C.card : C.blue,
                   borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: p['is_following'] == true ? const Color(0xFFC9E2FF) : C.blue, width: 2),
+                  border: Border.all(color: p['is_following'] == true ? C.edge : C.blue, width: 2),
                 ),
                 child: AnimatedSwitcher(
                   duration: Motion.s.d(250),
@@ -220,16 +228,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onTap: onTap,
           child: Column(children: [
             CountUp(value: n, format: (v) => '${v.round()}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            Text(label, style: const TextStyle(fontSize: 11, color: C.muted, fontWeight: FontWeight.w600)),
+            Text(label, style: TextStyle(fontSize: 11, color: C.muted, fontWeight: FontWeight.w600)),
           ]),
         ),
       );
 
   Widget _tabs() => Container(
         margin: const EdgeInsets.only(top: 18),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
         child: Column(children: [
-          const SizedBox(height: 12, child: Center(child: Icon(Icons.grid_on_rounded, size: 18, color: C.night))),
+          SizedBox(height: 12, child: Center(child: Icon(Icons.grid_on_rounded, size: 18, color: C.ink))),
           const SizedBox(height: 14),
           Center(child: Container(width: 40, height: 3, decoration: BoxDecoration(color: C.blue, borderRadius: BorderRadius.circular(3)))),
         ]),
@@ -238,8 +246,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _grid() {
     final posts = _posts ?? [];
     if (posts.isEmpty) {
-      return const SliverToBoxAdapter(
-        child: Padding(padding: EdgeInsets.all(40), child: Center(child: Text('No posts yet', style: TextStyle(color: C.muted)))),
+      return SliverToBoxAdapter(
+        child: Padding(padding: EdgeInsets.all(40), child: Center(child: Text(tr('No posts yet'), style: TextStyle(color: C.muted)))),
       );
     }
     return SliverPadding(

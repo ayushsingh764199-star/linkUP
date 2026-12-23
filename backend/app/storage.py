@@ -17,6 +17,7 @@ VIDEO_TYPES = {"video/mp4": ".mp4", "video/quicktime": ".mov", "video/webm": ".w
 EXT_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
              ".gif": "image/gif", ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"}
 THUMB_SIZE = 480
+Image.MAX_IMAGE_PIXELS = 60_000_000  # over twice this is refused ("decompression bomb": tiny file, huge picture)
 
 
 def _read_limited(upload: UploadFile, limit_mb: int) -> bytes:
@@ -26,6 +27,11 @@ def _read_limited(upload: UploadFile, limit_mb: int) -> bytes:
     if not data:
         raise HTTPException(400, "Empty file")
     return data
+
+
+def looks_like_video(data: bytes) -> bool:
+    """Check the file's own first bytes. The name and type the sender claims can't be trusted."""
+    return data[4:8] in (b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip") or data[:4] == b"\x1aE\xdf\xa3"
 
 
 def save_upload(upload: UploadFile, folder: str, images_only: bool = False) -> dict:
@@ -44,6 +50,8 @@ def save_upload(upload: UploadFile, folder: str, images_only: bool = False) -> d
     out_dir = MEDIA_DIR / folder
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    if not is_image and not looks_like_video(data):
+        raise HTTPException(415, "That file isn't a valid video")
     if not is_image:
         path = out_dir / (name + VIDEO_TYPES[ctype])
         path.write_bytes(data)
@@ -52,7 +60,7 @@ def save_upload(upload: UploadFile, folder: str, images_only: bool = False) -> d
 
     from io import BytesIO
     try:
-        img = Image.open(BytesIO(data))
+        img = Image.open(BytesIO(data), formats=("JPEG", "PNG", "WEBP", "GIF"))
         img = ImageOps.exif_transpose(img)  # respect phone rotation
     except Exception:
         raise HTTPException(415, "That file isn't a valid image")

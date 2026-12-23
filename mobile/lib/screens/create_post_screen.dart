@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/api.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
@@ -55,7 +56,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: C.bg,
       body: SafeArea(
         child: Column(children: [
           Padding(
@@ -63,7 +64,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             child: Row(children: [
               RoundButton(Icons.close_rounded, tooltip: 'Cancel', onTap: () => Navigator.pop(context)),
               const SizedBox(width: 12),
-              const Expanded(child: Text('New post', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+              Expanded(child: Text(tr('New post'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
               SizedBox(width: 110, child: PillButton('Share', busy: _posting, onTap: _files.isEmpty ? null : _post)),
             ]),
           ),
@@ -83,11 +84,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         child: Container(
                           width: 150,
                           decoration: BoxDecoration(color: C.cloud, borderRadius: BorderRadius.circular(26), border: Border.all(color: C.sky, width: 2)),
-                          child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                             Icon(Icons.add_photo_alternate_rounded, color: C.blue, size: 34),
                             SizedBox(height: 6),
-                            Text('Add photos', style: TextStyle(color: C.blue, fontWeight: FontWeight.w700)),
-                            Text('hold for video', style: TextStyle(color: C.muted, fontSize: 11)),
+                            Text(tr('Add photos'), style: TextStyle(color: C.blue, fontWeight: FontWeight.w700)),
+                            Text(tr('hold for video'), style: TextStyle(color: C.muted, fontSize: 11)),
                           ]),
                         ),
                       );
@@ -129,7 +130,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 maxLines: 5,
                 minLines: 3,
                 maxLength: 2200,
-                decoration: const InputDecoration(hintText: 'Write a caption… (tag friends with @username)'),
+                decoration: InputDecoration(hintText: tr('Write a caption… (tag friends with @username)')),
               ),
             ]),
           ),

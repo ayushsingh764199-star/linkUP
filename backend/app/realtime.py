@@ -19,8 +19,7 @@ class Hub:
         self.sockets: dict[int, set[WebSocket]] = defaultdict(set)
         self.loop: asyncio.AbstractEventLoop | None = None
 
-    async def connect(self, user_id: int, ws: WebSocket):
-        await ws.accept()
+    def add(self, user_id: int, ws: WebSocket):
         self.sockets[user_id].add(ws)
 
     def disconnect(self, user_id: int, ws: WebSocket):
@@ -52,6 +51,12 @@ class Hub:
             self.loop.create_task(self._send(user_ids, event))
         else:
             asyncio.run_coroutine_threadsafe(self._send(user_ids, event), self.loop)
+
+    def kick(self, user_id: int):
+        """Close every open connection of one user (used when an account is suspended)."""
+        for ws in list(self.sockets.get(user_id, ())):
+            if self.loop:
+                asyncio.run_coroutine_threadsafe(ws.close(code=4401), self.loop)
 
 
 hub = Hub()

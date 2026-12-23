@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../core/api.dart';
 import '../core/session.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
@@ -89,12 +90,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F9FF),
+      backgroundColor: C.tint,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF4F9FF),
-        title: const Text('Edit profile', style: TextStyle(fontWeight: FontWeight.w800)),
+        backgroundColor: C.tint,
+        title: Text(tr('Edit profile'), style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
-          TextButton(onPressed: _saving ? null : _save, child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w800))),
+          TextButton(onPressed: _saving ? null : _save, child: Text(tr('Save'), style: TextStyle(fontWeight: FontWeight.w800))),
         ],
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
@@ -106,7 +107,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 valueListenable: Session.me,
                 builder: (_, m, __) => Avatar(m, size: 96, radius: .36),
               ),
-              const Positioned(
+              Positioned(
                 right: 0,
                 bottom: 0,
                 child: CircleAvatar(radius: 16, backgroundColor: C.blue, child: Icon(Icons.camera_alt_rounded, size: 16, color: Colors.white)),
@@ -117,15 +118,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         const SizedBox(height: 20),
         AppCard(
           child: Column(children: [
-            TextField(controller: _name, maxLength: 50, decoration: const InputDecoration(labelText: 'Name', counterText: '')),
+            TextField(controller: _name, maxLength: 50, decoration: InputDecoration(labelText: tr('Name'), counterText: '')),
             const SizedBox(height: 10),
-            TextField(controller: _username, maxLength: 30, decoration: const InputDecoration(labelText: 'Username', prefixText: '@', counterText: '')),
+            TextField(controller: _username, maxLength: 30, decoration: InputDecoration(labelText: tr('Username'), prefixText: '@', counterText: '')),
             const SizedBox(height: 10),
-            TextField(controller: _bio, maxLength: 160, maxLines: 3, minLines: 1, decoration: const InputDecoration(labelText: 'Bio')),
+            TextField(controller: _bio, maxLength: 160, maxLines: 3, minLines: 1, decoration: InputDecoration(labelText: tr('Bio'))),
             const SizedBox(height: 4),
             TextField(
               controller: _upi,
-              decoration: const InputDecoration(labelText: 'UPI ID (for getting paid back)', hintText: 'yourname@okaxis'),
+              decoration: InputDecoration(labelText: tr('UPI ID (for getting paid back)'), hintText: tr('yourname@okaxis')),
             ),
           ]),
         ),
@@ -135,7 +136,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ValueListenableBuilder(
               valueListenable: Motion.spec,
               builder: (_, s, __) => Row(children: [
-                const Icon(Icons.speed_rounded, color: C.blue),
+                Icon(Icons.speed_rounded, color: C.blue),
                 const SizedBox(width: 10),
                 Expanded(child: Text('This phone: ${s.label}', style: const TextStyle(fontWeight: FontWeight.w600))),
               ]),
@@ -143,8 +144,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _reduce,
-              title: const Text('Reduce effects'),
-              subtitle: const Text('Turns off blur, confetti and parallax. Use on older phones.'),
+              title: Text(tr('Reduce effects')),
+              subtitle: Text(tr('Turns off blur, confetti and parallax. Use on older phones.')),
               onChanged: (v) async {
                 await Motion.setUserReduced(v);
                 setState(() => _reduce = v);
@@ -156,15 +157,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         AppCard(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(children: [
-            ListTile(leading: const Icon(Icons.download_rounded), title: const Text('Download my data'), onTap: _export),
+            ListTile(leading: const Icon(Icons.download_rounded), title: Text(tr('Download my data')), onTap: _export),
             ListTile(
               leading: const Icon(Icons.logout_rounded),
-              title: const Text('Log out'),
+              title: Text(tr('Log out')),
               onTap: () => Session.logout(),
             ),
             ListTile(
               leading: const Icon(Icons.delete_forever_rounded, color: C.heart),
-              title: const Text('Delete account', style: TextStyle(color: C.heart, fontWeight: FontWeight.w700)),
+              title: Text(tr('Delete account'), style: TextStyle(color: C.heart, fontWeight: FontWeight.w700)),
               onTap: _delete,
             ),
           ]),

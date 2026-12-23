@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/format.dart';
+import '../core/lang.dart';
 import '../core/theme.dart';
 import '../motion/effects.dart';
 import '../motion/motion.dart';
 import '../widgets/common.dart';
+import '../widgets/report.dart';
 
 /// Comments slide up from the bottom. Returns the new comment count.
 Future<int?> showCommentsSheet(BuildContext context, int postId) {
@@ -80,13 +82,13 @@ class _CommentsSheetState extends State<_CommentsSheet> {
         child: SizedBox(
           height: MediaQuery.sizeOf(context).height * .7,
           child: Column(children: [
-            const Text('Comments', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            Text(tr('Comments'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Expanded(
               child: items == null
                   ? const Center(child: CircularProgressIndicator())
                   : items.isEmpty
-                      ? const Center(child: Text('No comments yet. Say something nice ✨', style: TextStyle(color: C.muted)))
+                      ? Center(child: Text(tr('No comments yet. Say something nice ✨'), style: TextStyle(color: C.muted)))
                       : ListView.builder(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           itemCount: items.length,
@@ -105,7 +107,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                       Text.rich(TextSpan(children: [
                                         TextSpan(text: '${(c['user'] as Map)['username']}  ', style: const TextStyle(fontWeight: FontWeight.w700)),
-                                        TextSpan(text: timeAgo(c['created_at']), style: const TextStyle(color: C.muted, fontSize: 12)),
+                                        TextSpan(text: timeAgo(c['created_at']), style: TextStyle(color: C.muted, fontSize: 12)),
                                       ])),
                                       const SizedBox(height: 2),
                                       Text(c['text'] as String, style: const TextStyle(height: 1.4)),
@@ -114,8 +116,14 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                                   if (c['is_mine'] == true)
                                     IconButton(
                                       tooltip: 'Delete comment',
-                                      icon: const Icon(Icons.close_rounded, size: 18, color: C.muted),
+                                      icon: Icon(Icons.close_rounded, size: 18, color: C.muted),
                                       onPressed: () => _delete(c),
+                                    )
+                                  else
+                                    IconButton(
+                                      tooltip: tr('Report'),
+                                      icon: Icon(Icons.flag_outlined, size: 18, color: C.muted),
+                                      onPressed: () => reportSheet(context, 'comment', c['id'] as int),
                                     ),
                                 ]),
                               ),
@@ -134,7 +142,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                       maxLength: 500,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(hintText: 'Add a comment…', counterText: ''),
+                      decoration: InputDecoration(hintText: tr('Add a comment…'), counterText: ''),
                     ),
                   ),
                   const SizedBox(width: 8),

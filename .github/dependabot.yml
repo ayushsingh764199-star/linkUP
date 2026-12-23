@@ -1,0 +1,12 @@
+# GitHub checks the libraries every week and opens a pull request when one needs an update.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule: { interval: weekly }
+  - package-ecosystem: pub
+    directory: /mobile
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
