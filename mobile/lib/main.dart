@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'core/api.dart';
 import 'core/prefs.dart';
+import 'core/redraw.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
 import 'motion/motion.dart';
@@ -51,14 +52,12 @@ class LinkUpApp extends StatefulWidget {
   State<LinkUpApp> createState() => _LinkUpAppState();
 }
 
-class _LinkUpAppState extends State<LinkUpApp> with WidgetsBindingObserver {
+class _LinkUpAppState extends State<LinkUpApp> {
   bool _ready = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    Prefs.version.addListener(_redraw);
     Session.onLoggedOut = () => Session.navigatorKey.currentState?.popUntil((r) => r.isFirst);
     // Show the splash at least ~1.2 s so the logo animation finishes.
     Future.wait([Session.restore(), Future.delayed(const Duration(milliseconds: 1200))]).then((_) {
@@ -67,32 +66,9 @@ class _LinkUpAppState extends State<LinkUpApp> with WidgetsBindingObserver {
   }
 
   @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    Prefs.version.removeListener(_redraw);
-    super.dispose();
-  }
-
-  @override
-  void didChangePlatformBrightness() {
-    if (Prefs.mode == 'system') _redraw();
-  }
-
-  /// Colours and language aren't inherited widgets, so tell every widget to draw again.
-  void _redraw() {
-    if (!mounted) return;
-    setState(() {});
-    void again(Element e) {
-      e.markNeedsBuild();
-      e.visitChildren(again);
-    }
-
-    (context as Element).visitChildren(again);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return Redraw(
+      builder: (_) => MaterialApp(
       title: 'LinkUp',
       debugShowCheckedModeBanner: false,
       theme: linkupTheme(),
@@ -108,6 +84,7 @@ class _LinkUpAppState extends State<LinkUpApp> with WidgetsBindingObserver {
                   ? const AuthScreen(key: ValueKey('auth'))
                   : const Shell(key: ValueKey('shell')),
         ),
+      ),
       ),
     );
   }

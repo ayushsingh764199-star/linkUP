@@ -9,6 +9,7 @@ import 'package:linkup/core/api.dart';
 import 'package:linkup/core/format.dart';
 import 'package:linkup/core/lang.dart';
 import 'package:linkup/core/prefs.dart';
+import 'package:linkup/core/redraw.dart';
 import 'package:linkup/core/session.dart';
 import 'package:linkup/core/theme.dart';
 import 'package:linkup/motion/extras.dart';
@@ -127,7 +128,7 @@ void main() {
         'plus': {'active': true, 'billing_on': false}
       }
     }, () async {
-      await t.pumpWidget(const MaterialApp(home: SettingsScreen()));
+      await t.pumpWidget(Redraw(builder: (_) => const MaterialApp(home: SettingsScreen())));
       await t.pump(const Duration(seconds: 2));
       await t.tap(find.text('Dark'));
       await t.pump(const Duration(seconds: 1));

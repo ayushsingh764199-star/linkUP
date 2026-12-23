@@ -155,7 +155,7 @@ class AppCard extends StatelessWidget {
         margin: margin,
         padding: padding,
         decoration: BoxDecoration(color: color ?? C.card, borderRadius: BorderRadius.circular(radius), boxShadow: C.soft()),
-        child: child,
+        child: Material(type: MaterialType.transparency, child: child), // so tap ripples show on top of the card
       );
 }
 
