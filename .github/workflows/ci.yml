@@ -62,7 +62,7 @@ jobs:
         working-directory: infra/aws
     steps:
       - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
       - name: Format check (warning only)
         run: terraform fmt -check -diff || echo "::warning::Run terraform fmt in infra/aws"
       - run: terraform init -backend=false
