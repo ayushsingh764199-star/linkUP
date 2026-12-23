@@ -152,8 +152,8 @@ def _page(title: str, body: str) -> HTMLResponse:
     contact = f"<p>Contact: {config.CONTACT_EMAIL}</p>" if config.CONTACT_EMAIL else ""
     return HTMLResponse(f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · LinkUp</title>
-<style>body{{font:16px/1.65 system-ui,sans-serif;max-width:680px;margin:0 auto;padding:32px 20px;color:#0e1726;background:#f4f9ff}}
-h1{{font-size:30px}}h2{{font-size:19px;margin-top:30px}}@media(prefers-color-scheme:dark){{body{{color:#e8eef8;background:#0b111c}}}}</style>
+<style>body{{font:16px/1.65 system-ui,sans-serif;max-width:680px;margin:0 auto;padding:32px 20px;color:#111216;background:#f6f6f7}}
+h1{{font-size:30px}}h2{{font-size:19px;margin-top:30px}}@media(prefers-color-scheme:dark){{body{{color:#f3f4f6;background:#0d0e11}}}}</style>
 <h1>{title}</h1><p>Last updated 24 December 2026</p>{body}{contact}</html>""")
 
 

@@ -141,6 +141,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           onSubmitted: (_) => _submit(),
                           decoration: InputDecoration(
                             labelText: tr('6-digit code'),
+                            helperMaxLines: 2,
                             helperText: tr('Open your authenticator app, or use a recovery code'),
                           ),
                         ),

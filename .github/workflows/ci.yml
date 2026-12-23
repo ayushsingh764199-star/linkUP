@@ -1,6 +1,6 @@
 # CI pipeline (your syllabus: "CI/CD basics", "GitHub Actions").
 # Runs on GitHub's servers every time code is pushed to main:
-#   1. backend  → install Python packages, run the 15 tests
+#   1. backend  → install Python packages, run the tests
 #   2. android  → check the Flutter code, run its tests, build the APK
 # The APK appears under: Actions tab → latest run → Artifacts → "linkup-apk".
 name: CI
@@ -37,6 +37,22 @@ jobs:
           pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940 || echo "::warning::A library has a known security problem, see this step's log"
       - name: Docker image builds
         run: docker build -t linkup-backend:test .
+      - name: The container starts, answers, and refuses a missing key
+        run: |
+          if docker run --rm linkup-backend:test; then echo "It must not start without SECRET_KEY"; exit 1; fi
+          docker run -d --name api -p 8000:8000 -e SECRET_KEY=$(openssl rand -hex 32) linkup-backend:test
+          curl -fsS --retry 15 --retry-delay 2 --retry-all-errors http://localhost:8000/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/docs)" = 404
+          docker logs api
+      - name: Live check of the map search (a warning, not a failure, if the free service is busy)
+        run: |
+          python -c "
+          from app.routers.discover import geocode, nearby
+          spot = geocode('bandra, mumbai')
+          found = nearby(spot['lat'], spot['lon'], 'cafe')
+          print(spot, len(found), 'places, e.g.', [p['name'] for p in found[:5]])
+          assert found
+          " || echo "::warning::Map search didn't answer"
 
   # Checks the Terraform code (syllabus: Infrastructure as Code). No AWS access needed.
   terraform:

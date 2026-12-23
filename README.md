@@ -2,14 +2,19 @@
 
 A Gen Z app for friend groups, built step by step to learn networking, servers, cloud and DevOps.
 
-**Features 1–7 (this version):**
-1. **Accounts & profiles** – sign up / log in, Instagram-style profiles, follow, posts, likes, comments, search, edit profile, download my data, delete account
-2. **Squads** – friend groups, 6-letter invite codes, admins, mute, leave
-3. **Plans & polls** – polls with deadlines + automatic winner, RSVP, who's-bringing-what, nudge, add to calendar, reminders
-4. **Money** – split equal / exact / % / shares, balances, "simplify debts", pay with UPI, mark paid
-5. **Photo dump** – shared album per plan, videos, full-screen viewer, recap reel, save offline
-6. **Chat** – live squad chat, photos, replies, reactions, pins, @mentions, typing dots, seen-by
-7. **Notifications** – inbox, live in-app banners, unread counts, reminders
+**What it does:**
+1. **Accounts & profiles** – sign up / log in, profiles, follow, posts, likes, comments, search, download my data, delete account
+2. **Squads** – friend groups, invite codes, QR codes and links, colours, admins, mute, leave
+3. **Plans & polls** – polls with deadlines, RSVP, who's-bringing-what, nudge, calendar, reminders, weekly repeats
+4. **Money** – equal / exact / % / shares, balances, "simplify debts", UPI, Excel report
+5. **Photo dump** – shared album per plan, videos, recap reel, save offline
+6. **Chat** – live chat, photos, replies, reactions that float up the screen, pins, @mentions, typing, seen-by
+7. **Notifications** – inbox, live banners, choose what you get, Sunday summary
+8. **Fun** – week streaks, badges, leaderboard, "who's most likely to…", Squad Wrapped, On this day
+9. **Explore** – cafés, food, movies, parks near any area (OpenStreetMap), plan there in one tap, deals
+10. **Safety** – block, report, two-step login, live location only during a plan, privacy policy and terms
+11. **Owner tools** – `/admin`: reports, suspend, usage, feature switches, deals, feedback, errors; LinkUp+ through Razorpay
+12. **Everywhere** – Android, web/iPhone, dark mode, 5 accent colours, English and Hindi, works offline with saved copies
 
 ```
 linkup/
@@ -22,7 +27,7 @@ linkup/
 │   │   ├── storage.py         saving photos/videos + thumbnails
 │   │   ├── realtime.py        WebSocket hub (live chat & notifications)
 │   │   └── routers/           auth, users, posts, squads, plans, money, dump, chat, notifications
-│   └── tests/               15 automated tests covering features 1–7
+│   └── tests/               52 automated tests
 └── mobile/                  Flutter app (Android, iPhone, web, Windows, Mac)
     ├── lib/
     │   ├── core/              api, session, live socket, offline, theme, formatting
@@ -42,7 +47,7 @@ In a terminal inside `backend`:
 python -m venv .venv
 .venv\Scripts\Activate.ps1          # Mac/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-pytest -v                           # should say: 15 passed
+pytest -v                           # should say: 52 passed
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
@@ -94,6 +99,33 @@ You'll see messages, votes and notifications appear live on both.
 
 ---
 
+## Owner tools and settings
+
+**Make yourself admin** (after signing up in the app), then open `/admin`:
+```powershell
+python -m app.make_admin yourusername                                  # on your PC, inside backend
+sudo docker compose exec api python -m app.make_admin yourusername     # on AWS, inside /opt/linkup
+```
+
+**Settings** go in environment variables (on AWS: `/opt/linkup/linkup.env`), never in Git:
+
+| Name | What for |
+|---|---|
+| `SECRET_KEY` | Signs logins. The Docker image refuses to start without a strong one |
+| `CONTACT_EMAIL` | Shown on the privacy page |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Switch on LinkUp+ payments. Empty = every Plus extra is free |
+| `PLUS_PRICE_PAISE` | Price for 30 days, 4900 = ₹49 |
+
+## How accounts are protected
+
+- Passwords are hashed (PBKDF2, 200,000 rounds). Common ones are refused. 5 wrong tries lock an account for 15 minutes.
+- Two-step login with an authenticator app. Codes work once; recovery codes are stored as hashes.
+- Changing the password, or "Log out on other devices", ends every other login at once.
+- The login is kept in the phone's encrypted storage and is never put in a web address, so it can't end up in logs.
+- Uploads are checked by content, not by name. Photos are re-made on the server, which removes GPS and other hidden data.
+- A test goes through every address of the API and fails if any answers without a login.
+- **Still to do:** HTTPS. Until the server has a domain and a certificate, use it only for testing with made-up passwords.
+
 ## How smoothness works (`lib/motion/`)
 
 - At startup `Motion.init()` reads the screen's refresh rate and, on Android, asks for the fastest mode.
@@ -113,7 +145,7 @@ card flips in and counts up, the profile cover has parallax, the nav pill stretc
 ## Roadmap
 | Step | Status |
 |---|---|
-| Features 1–7 (this) | ✅ built |
+| App sections 1–12 | ✅ built |
 | GitHub from scratch | next |
 | 7. Production network: VPC, load balancer, auto-scaling | |
 | 8. Terraform | |

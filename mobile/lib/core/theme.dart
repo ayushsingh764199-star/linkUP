@@ -101,6 +101,8 @@ ThemeData linkupTheme() {
         textStyle: const TextStyle(fontFamily: 'Body', fontWeight: FontWeight.w700, fontSize: 14),
       ),
     ),
+    dialogTheme: DialogThemeData(backgroundColor: C.card, surfaceTintColor: Colors.transparent),
+    popupMenuTheme: PopupMenuThemeData(color: C.card, surfaceTintColor: Colors.transparent),
     listTileTheme: ListTileThemeData(iconColor: C.ink, titleTextStyle: TextStyle(fontFamily: 'Body', fontSize: 15.5, fontWeight: FontWeight.w500, color: C.ink)),
     appBarTheme: AppBarTheme(backgroundColor: C.bg, foregroundColor: C.ink, surfaceTintColor: Colors.transparent),
     inputDecorationTheme: InputDecorationTheme(
