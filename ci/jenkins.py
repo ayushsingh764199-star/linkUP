@@ -35,7 +35,6 @@ with sync_playwright() as p:
     try: g.get_by_text('Pipeline',exact=True).first.click(timeout=5000)
     except Exception as e: print(str(e)[:200])
     shot('jenkins-newitem')
-    g.goto(J+'/manage/credentials/store/system/domain/_/newCredentials'); g.wait_for_timeout(1500); shot('jenkins-credentials')
     mk=lambda url,cred:f'''import org.jenkinsci.plugins.workflow.job.*; import org.jenkinsci.plugins.workflow.cps.*; import hudson.plugins.git.*
 hudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT=true
 def j=jenkins.model.Jenkins.get(); def p=j.getItem('linkup') ?: j.createProject(WorkflowJob,'linkup')
@@ -43,26 +42,17 @@ p.setDefinition(new CpsScmFlowDefinition(new GitSCM([new UserRemoteConfig('{url}
     script('''import com.cloudbees.plugins.credentials.*; import com.cloudbees.plugins.credentials.impl.*; import com.cloudbees.plugins.credentials.domains.*
 SystemCredentialsProvider.getInstance().getStore().addCredentials(Domain.global(), new UsernamePasswordCredentialsImpl(CredentialsScope.GLOBAL,'github-linkup','GitHub token for LinkUp','your-github-name','not-a-real-token'))''')
     script(mk('https://github.com/ayushsingh764199-star/linkUP.git',"'github-linkup'"))
-    g.goto(J+'/job/linkup/configure'); g.wait_for_timeout(2500)
-    h=g.get_by_text('Pipeline script from SCM').first; 
-    try: h.scroll_into_view_if_needed(timeout=5000)
-    except Exception as e: print(str(e)[:200])
-    g.mouse.move(700,400); g.mouse.wheel(0,250); shot('jenkins-scm')
-    script(mk('/srv/repo.git','null')+"\np.scheduleBuild2(0)")
-    for _ in range(100):
-        r=g.request.get(J+'/job/linkup/1/api/json')
-        if r.ok and not r.json().get('building') and r.json().get('result'): print(r.json()['result']); break
-        time.sleep(5)
-    g.goto(J+'/job/linkup/'); shot('jenkins-job'); g.goto(J+'/job/linkup/1/'); shot('jenkins-build')
-    for path,n in (('stages/','jenkins-stages'),('pipeline-overview/','jenkins-stages2'),('testReport/','jenkins-tests'),('console','jenkins-console')):
-        g.goto(J+'/job/linkup/1/'+path); g.wait_for_timeout(2500)
-        if n=='jenkins-console': g.mouse.move(600,500); g.mouse.wheel(0,99999)
-        shot(n)
-    # a red build
-    subprocess.run("""rm -rf /tmp/w && git clone -q -b labs /tmp/repo.git /tmp/w && cd /tmp/w && git config user.email a@b.c && git config user.name x && printf '\\n\\ndef test_broken_on_purpose():\\n    assert 2 + 2 == 5\\n' >> backend/tests/test_features.py && git commit -qam 'Break a test on purpose' && git push -q origin labs && cd ~ && docker cp /tmp/repo.git $(docker compose -f $GITHUB_WORKSPACE/labs/jenkins/compose.yml ps -q jenkins):/srv/new.git && docker compose -f $GITHUB_WORKSPACE/labs/jenkins/compose.yml exec -T -u root jenkins sh -c 'rm -rf /srv/repo.git && mv /srv/new.git /srv/repo.git && chown -R jenkins /srv/repo.git'""",shell=True)
-    script("jenkins.model.Jenkins.get().getItem('linkup').scheduleBuild2(0)")
-    for _ in range(60):
-        r=g.request.get(J+'/job/linkup/2/api/json')
-        if r.ok and not r.json().get('building') and r.json().get('result'): print(r.json()['result']); break
-        time.sleep(5)
-    for path,n in (('stages/','red-stages'),('testReport/','red-tests')): g.goto(J+'/job/linkup/2/'+path); g.wait_for_timeout(2500); shot(n)
+    g.set_viewport_size({'width':1180,'height':900})
+    g.goto(J+'/job/linkup/configure'); g.wait_for_timeout(3000)
+    g.get_by_text('Pipeline',exact=True).last.scroll_into_view_if_needed(); g.locator('#side-panel >> text=Pipeline').first.click(); g.wait_for_timeout(2500); shot('jenkins-scm')
+    g.mouse.move(700,500); g.mouse.wheel(0,560); shot('jenkins-scm2'); g.mouse.wheel(0,5000); shot('jenkins-scm3')
+    for n,u in (('cred1','/manage/credentials/'),('cred2','/manage/credentials/store/system/'),('cred3','/manage/credentials/store/system/domain/_/')):
+        g.goto(J+u); g.wait_for_timeout(2000); shot(n)
+        for a in g.locator('a,button').all():
+            t=(a.inner_text() or '').strip()
+            if 'redential' in t: print(n,t[:60],a.get_attribute('href'))
+    try:
+        g.get_by_text('Add Credentials').first.click(timeout=6000); g.wait_for_timeout(2500); shot('cred4')
+        g.get_by_text('Username with password').first.click(timeout=6000); g.wait_for_timeout(1500); shot('cred5')
+        g.get_by_role('button',name='Next').click(timeout=5000); g.wait_for_timeout(2500); shot('cred6')
+    except Exception as e: print(str(e)[:300]); shot('cred7')
