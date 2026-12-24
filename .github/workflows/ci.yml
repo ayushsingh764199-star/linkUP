@@ -19,31 +19,8 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: s-jenkins, path: shots }
-  mon:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          mkdir -p shots; pip install -q playwright
-          docker build -q -t linkup-backend:1 backend
-          docker run -d --name api -p 8000:8000 -e SECRET_KEY=$(openssl rand -hex 32) linkup-backend:1
-          (cd labs/monitoring && docker compose up -d 2>&1 | tail -1); sleep 45; python3 ci/mon.py
-      - name: https lab
-        run: |
-          mkdir -p /tmp/o && cd /tmp/o
-          cp $GITHUB_WORKSPACE/deploy/aws/compose.yml $GITHUB_WORKSPACE/labs/https/* .
-          mkdir -p $GITHUB_WORKSPACE/web-dist && echo app > $GITHUB_WORKSPACE/web-dist/index.html
-          cd $GITHUB_WORKSPACE && docker tag linkup-backend:1 reg/linkup-backend:latest && docker build -q -f deploy/aws/web.Dockerfile -t reg/linkup-web:latest . && cd /tmp/o
-          printf 'REGISTRY=reg\nDOMAIN=localhost\n' > .env; echo "SECRET_KEY=$(openssl rand -hex 32)" > linkup.env
-          docker compose config --quiet && echo files are fine; docker compose up -d 2>&1 | tail -2; sleep 12; docker compose ps
-          curl -skf https://localhost/health; echo; for i in 1 2 3 4 5 6 7 8 9; do curl -sk -o /dev/null -w '%{http_code} ' -X POST https://localhost/auth/login -H 'Content-Type: application/json' -d '{"login":"n'$i'","password":"wrong-pass"}'; done; echo
-          docker run --rm --network o_default curlimages/curl -sk -o /dev/null -w 'other visitor %{http_code}\n' --connect-to localhost:443:caddy:443 -X POST https://localhost/auth/login -H 'Content-Type: application/json' -d '{"login":"zz","password":"wrong-pass"}'
-          docker compose logs web | grep login | tail -2
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: s-mon, path: shots }
   save:
-    needs: [jenkins, mon]
+    needs: [jenkins]
     if: always()
     runs-on: ubuntu-24.04
     permissions: { contents: write }

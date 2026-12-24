@@ -47,7 +47,7 @@ SystemCredentialsProvider.getInstance().getStore().addCredentials(Domain.global(
     h=g.get_by_text('Pipeline script from SCM').first; 
     try: h.scroll_into_view_if_needed(timeout=5000)
     except Exception as e: print(str(e)[:200])
-     g.mouse.move(700,400); g.mouse.wheel(0,250); shot('jenkins-scm')
+    g.mouse.move(700,400); g.mouse.wheel(0,250); shot('jenkins-scm')
     script(mk('/srv/repo.git','null')+"\np.scheduleBuild2(0)")
     for _ in range(100):
         r=g.request.get(J+'/job/linkup/1/api/json')
