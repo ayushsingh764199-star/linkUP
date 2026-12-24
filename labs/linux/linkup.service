@@ -1,0 +1,23 @@
+[Unit]
+Description=LinkUp backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=linkup
+Group=linkup
+WorkingDirectory=/srv/linkup
+EnvironmentFile=/etc/linkup/linkup.env
+ExecStart=/srv/linkup/venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --proxy-headers
+Restart=always
+RestartSec=3
+
+# Safety: this program may change only its own data folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/linkup/data
+
+[Install]
+WantedBy=multi-user.target

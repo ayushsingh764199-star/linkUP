@@ -1,248 +1,164 @@
-# CI pipeline (your syllabus: "CI/CD basics", "GitHub Actions").
-# Runs on GitHub's servers every time code is pushed to main:
-#   1. backend  → install Python packages, run the tests
-#   2. android  → check the Flutter code, run its tests, build the APK
-# The APK appears under: Actions tab → latest run → Artifacts → "linkup-apk".
 name: CI
-
 on:
-  push:
-    branches: [main]
-  pull_request: # checks run before a change reaches main
-  workflow_dispatch: # adds a "Run workflow" button in the Actions tab
-
+  workflow_dispatch:
 permissions:
-  contents: read # jobs get more only where they need it
-
+  contents: read
 jobs:
-  backend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
+  linux:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: backend/requirements.txt
-      - run: pip install -r requirements.txt
-      - run: pytest -v
-      # Known security holes in the libraries we use. Shown as a warning, so a new report about
-      # a library can't block an urgent fix. CVE-2026-137940 needs TIFF files + ImageMath: we use neither.
-      - name: Security check of libraries
+      - name: service
         run: |
-          pip install -q pip-audit
-          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940 || echo "::warning::A library has a known security problem, see this step's log"
-      - name: Docker image builds
-        run: docker build -t linkup-backend:test .
-      - name: The container starts, answers, and refuses a missing key
+          sudo apt-get update -qq; sudo apt-get install -y -qq sqlite3 nginx python3-venv
+          sudo systemctl stop nginx || true
+          cd backend
+          python3 -m venv ~/linkup-venv
+          ~/linkup-venv/bin/pip install -q -r requirements.txt
+          sudo useradd --system --home /srv/linkup --shell /usr/sbin/nologin linkup
+          sudo mkdir -p /srv/linkup/data
+          sudo cp -r app /srv/linkup/
+          sudo cp -r ~/linkup-venv /srv/linkup/venv
+          sudo chown -R linkup:linkup /srv/linkup
+          sudo mkdir -p /etc/linkup
+          echo "SECRET_KEY=$(openssl rand -hex 32)" | sudo tee /etc/linkup/linkup.env > /dev/null
+          echo "LINKUP_ENV=production" | sudo tee -a /etc/linkup/linkup.env
+          echo "DATABASE_URL=sqlite:////srv/linkup/data/linkup.db" | sudo tee -a /etc/linkup/linkup.env
+          echo "MEDIA_DIR=/srv/linkup/data/media" | sudo tee -a /etc/linkup/linkup.env
+          sudo chmod 600 /etc/linkup/linkup.env
+          sudo cp ../labs/linux/linkup.service /etc/systemd/system/
+          sudo systemctl daemon-reload; sudo systemctl enable --now linkup; sleep 6
+          systemctl status linkup --no-pager; curl -f http://127.0.0.1:8001/health
+          sudo systemctl kill -s SIGKILL linkup; sleep 9; curl -f http://127.0.0.1:8001/health
+      - name: nginx
         run: |
-          if docker run --rm linkup-backend:test; then echo "It must not start without SECRET_KEY"; exit 1; fi
-          docker run -d --name api -p 8000:8000 -e SECRET_KEY=$(openssl rand -hex 32) linkup-backend:test
-          curl -fsS --retry 15 --retry-delay 2 --retry-all-errors http://localhost:8000/health
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/docs)" = 404
-          docker logs api
-      - name: Live check of the map search (a warning, not a failure, if the free service is busy)
+          sudo cp labs/linux/linkup-nginx.conf /etc/nginx/sites-available/linkup
+          sudo ln -s /etc/nginx/sites-available/linkup /etc/nginx/sites-enabled/
+          sudo nginx -t && sudo systemctl restart nginx
+          curl -f http://localhost:8088/health
+          for i in $(seq 1 8); do curl -s -o /dev/null -w "%{http_code} " -X POST http://localhost:8088/auth/login -H "Content-Type: application/json" -d '{"login":"nobody","password":"wrong-pass"}'; done
+      - name: backup and restore
         run: |
-          python -c "
-          from app.routers.discover import geocode, nearby
-          spot = geocode('bandra, mumbai')
-          found = nearby(spot['lat'], spot['lon'], 'cafe')
-          print(spot, len(found), 'places, e.g.', [p['name'] for p in found[:5]])
-          assert found
-          " || echo "::warning::Map search didn't answer"
-
-  # Checks the Terraform code (syllabus: Infrastructure as Code). No AWS access needed.
+          sudo install -m 755 labs/linux/backup.sh /usr/local/bin/linkup-backup
+          sudo linkup-backup; ls -lh /var/backups/linkup
+          sudo systemctl stop linkup
+          sudo bash -c 'zcat "$(ls -t /var/backups/linkup/*.gz | head -1)" > /srv/linkup/data/linkup.db'
+          sudo chown linkup:linkup /srv/linkup/data/linkup.db
+          sudo systemctl start linkup; sleep 5; curl -f http://localhost:8088/health
+      - if: always()
+        run: journalctl -u linkup -n 30 --no-pager
+  jenkins-apt:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq fontconfig openjdk-21-jre
+          sudo wget -q -O /etc/apt/keyrings/jenkins-keyring.asc https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+          echo "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/" | sudo tee /etc/apt/sources.list.d/jenkins.list > /dev/null
+          sudo apt-get update; sudo update-alternatives --set java /usr/lib/jvm/java-21-openjdk-amd64/bin/java || true
+          sudo apt-get install -y jenkins || true
+          sudo systemctl enable --now jenkins || true
+          sleep 10; systemctl status jenkins --no-pager | head -8; sudo wc -c /var/lib/jenkins/secrets/initialAdminPassword
+  compose:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker chapter
+        run: |
+          docker build -q -t linkup-backend:1 backend
+          docker run -d --name api -p 8000:8000 -e SECRET_KEY=$(openssl rand -hex 32) -v linkup-data:/data linkup-backend:1
+          sleep 6; docker exec api whoami
+          curl -s -X POST http://localhost:8000/auth/signup -H "Content-Type: application/json" -d '{"email":"test@example.com","username":"tester","name":"Tester","password":"lab-only-pass","is_adult":true}' | head -c 60
+          docker rm -f api
+          docker run -d --name api -p 8000:8000 -e SECRET_KEY=$(openssl rand -hex 32) -v linkup-data:/data linkup-backend:1
+          sleep 6
+          test "$(curl -s -o /dev/null -w "%{http_code}" -X POST http://localhost:8000/auth/login -H "Content-Type: application/json" -d '{"login":"tester","password":"lab-only-pass"}')" = 200
+      - name: compose chapter
+        working-directory: labs/compose
+        run: |
+          echo "DB_PASSWORD=$(openssl rand -hex 16)" > .env
+          echo "SECRET_KEY=$(openssl rand -hex 32)" >> .env
+          docker compose up -d --build; sleep 12; docker compose ps
+          curl -f http://localhost:8080/health
+          curl -s -X POST http://localhost:8080/auth/signup -H "Content-Type: application/json" -d '{"email":"pg@example.com","username":"pguser","name":"Pg","password":"lab-only-pass","is_adult":true}' > /dev/null
+          docker compose exec -T db psql -U linkup -c "SELECT id, username FROM users;" | grep pguser
+      - name: monitoring chapter
+        working-directory: labs/monitoring
+        run: |
+          docker compose up -d; sleep 35
+          q() { curl -s "http://localhost:9090/api/v1/query" --data-urlencode "query=$1"; echo; }
+          q probe_success; q up; q probe_success | grep -q '"1"'
+          docker stop api; sleep 60; curl -s http://localhost:9090/api/v1/alerts | grep -q firing
+          curl -fs http://localhost:3000/api/health
+      - if: failure()
+        run: docker ps -a; docker compose -f labs/compose/compose.yml logs --tail 40; docker compose -f labs/monitoring/compose.yml logs --tail 40
+  k8s:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          kind create cluster --name linkup; kubectl get nodes
+          docker build -q -t linkup-backend:1 backend
+          kind load docker-image linkup-backend:1 --name linkup
+          cd labs/k8s
+          kubectl create namespace linkup
+          kubectl -n linkup create secret generic linkup-secret --from-literal=SECRET_KEY=$(openssl rand -hex 32)
+          kubectl apply -f linkup.yaml
+          kubectl -n linkup rollout status deployment/linkup-api --timeout=150s
+          kubectl -n linkup get pods,svc,pvc
+          kubectl -n linkup port-forward svc/linkup 8088:80 & sleep 4
+          curl -f http://localhost:8088/health
+          kubectl -n linkup delete pod -l app=linkup-api
+          kubectl -n linkup rollout status deployment/linkup-api --timeout=150s
+          kubectl apply -f scaling-demo.yaml; kubectl rollout status deployment/web-demo --timeout=120s
+          kubectl scale deployment web-demo --replicas=5
+          kubectl set image deployment/web-demo web=nginx:1.28-alpine; kubectl rollout status deployment/web-demo --timeout=180s
+          kubectl set image deployment/web-demo web=nginx:this-does-not-exist; sleep 20; kubectl get pods
+          kubectl rollout undo deployment/web-demo; kubectl rollout status deployment/web-demo --timeout=60s
+      - if: failure()
+        run: kubectl get events -A --sort-by=.lastTimestamp | tail -30
   terraform:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: infra/aws
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
-      - name: Format check (warning only)
-        run: terraform fmt -check -diff || echo "::warning::Run terraform fmt in infra/aws"
-      - run: terraform init -backend=false
-      - run: terraform validate
-
-  android:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: mobile
+      - run: |
+          cd labs/terraform-first; terraform init -input=false > /dev/null; terraform apply -auto-approve; cat note.txt
+          terraform apply -auto-approve -var="friend=Meera" | grep -E "replaced|Apply"; terraform destroy -auto-approve | tail -2
+          cd ../serverless; terraform init -input=false > /dev/null; terraform validate; terraform fmt -check -diff
+          cd ../terraform-first; terraform fmt -check -diff
+  jenkins:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.50.4 # fixed, so a new Flutter release can't break the build by surprise
-          cache: true
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-v1
-
-      # The repo keeps only our Dart code; generate the Android project around it.
-      - name: Generate Android project
-        run: flutter create . --project-name linkup --platforms android
-
-      # Asks for the screen's fastest mode and tells the app about the phone (memory, battery saver…).
-      - name: Add our Android code
+        with: { fetch-depth: 0 }
+      - name: start
+        working-directory: labs/jenkins
         run: |
-          F=$(find android/app/src/main -name MainActivity.kt)
-          { grep '^package' "$F"; cat android_src/MainActivity.kt; } > /tmp/Main.kt && mv /tmp/Main.kt "$F"
-
-      # Phones need internet permission, and plain http:// to reach a PC on Wi-Fi.
-      # (Step 4 switches to https:// on AWS and this second line goes away.)
-      - name: Allow network access
+          docker compose up -d --build 2>&1 | tail -5
+          for i in $(seq 60); do docker compose logs jenkins | grep -q "fully up and running" && break; sleep 3; done
+          docker compose exec -T jenkins sh -c 'wc -c < /var/jenkins_home/secrets/initialAdminPassword'
+          docker compose exec -T jenkins docker version
+      - name: run the real pipeline
+        working-directory: labs/jenkins
         run: |
-          M=android/app/src/main/AndroidManifest.xml
-          grep -q 'android.permission.INTERNET' $M || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
-          grep -q 'usesCleartextTraffic' $M || sed -i 's#<application#<application android:usesCleartextTraffic="true"#' $M
-          # Live location (only asked for when someone taps "Share my location" or "Near me").
-          grep -q 'ACCESS_FINE_LOCATION' $M || sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <application#' $M
-          # Keep app data (like the saved login) out of phone backups.
-          grep -q 'allowBackup' $M || sed -i 's#<application#<application android:allowBackup="false"#' $M
-          sed -i 's#android:label="linkup"#android:label="LinkUp"#' $M
-
-      # Android's optional "lint vital" checker crashes on a Google library file
-      # (image_picker_android / ExifDataCopier.java — a known lint bug, not our code).
-      # It doesn't change the APK, so skip it.
-      - name: Skip crashing Android lint task
-        run: |
-          cat >> android/build.gradle.kts <<'EOF2'
-
-          subprojects {
-              tasks.matching { it.name.contains("lintVital") }.configureEach { enabled = false }
-          }
-          EOF2
-
-      - run: flutter pub get
-      - name: Analyze (errors fail the build; warnings are shown but allowed)
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - run: flutter test
-      # The APK talks to the server address in deploy/SERVER_URL (if set).
-      - name: Build APK
-        run: |
-          URL=$(cat ../deploy/SERVER_URL 2>/dev/null | tr -d '[:space:]' || true)
-          ARGS="--release"
-          [ -n "$URL" ] && ARGS="$ARGS --dart-define=API_URL=$URL"
-          # Download servers sometimes say "429 Too Many Requests" — retry up to 3 times.
-          for i in 1 2 3; do
-            flutter build apk $ARGS && exit 0
-            echo "Build attempt $i failed, retrying in 60s…"; sleep 60
-          done
-          exit 1
-
-      - name: Check our Android code is inside the APK
-        run: |
-          mkdir /tmp/apk && unzip -q build/app/outputs/flutter-apk/app-release.apk -d /tmp/apk
-          cat /tmp/apk/classes*.dex | grep -aq 'linkup/device'
-          PKG=$(grep '^package' $(find android/app/src/main -name MainActivity.kt) | cut -d' ' -f2 | tr . /)
-          cat /tmp/apk/classes*.dex | grep -aq "L$PKG/MainActivity;"
-          echo "phone types inside:"; ls /tmp/apk/lib
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linkup-apk
-          path: mobile/build/app/outputs/flutter-apk/app-release.apk
-          retention-days: 30
-
-  # Web version for iPhones / any browser. The server pulls the "web-build" branch
-  # and serves it at http://<server>/app/
-  web:
-    runs-on: ubuntu-latest
-    needs: android            # only publish if the app passed analyze + tests
-    permissions:
-      contents: write         # allowed to push the web-build branch
-    defaults:
-      run:
-        working-directory: mobile
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.50.4 # fixed, so a new Flutter release can't break the build by surprise
-          cache: true
-      - run: flutter create . --project-name linkup --platforms web
-      - run: flutter pub get
-      - run: flutter build web --release --base-href /app/ --no-web-resources-cdn # nothing loaded from other sites
-      - uses: peaceiris/actions-gh-pages@v4
-        if: github.event_name != 'pull_request'
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: ${{ github.ref == 'refs/heads/main' && 'web-build' || 'web-preview' }}
-          publish_dir: mobile/build/web
-          force_orphan: true
-
-  # Continuous Deployment to AWS (syllabus: CI/CD, Docker, AWS).
-  # Runs only after you set the repo variable AWS_ROLE_ARN (see infra/aws/README.md).
-  # GitHub proves who it is to AWS with OIDC, so no AWS keys are stored here.
-  deploy:
-    runs-on: ubuntu-latest
-    needs: [backend, terraform, web]
-    if: github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
-    permissions:
-      id-token: write         # lets GitHub ask AWS for short-lived credentials
-      contents: read
-    env:
-      AWS_REGION: ap-south-1
-    steps:
-      - uses: actions/checkout@v4
-      - name: Get the web build
-        uses: actions/checkout@v4
-        with:
-          ref: web-build
-          path: web-dist
-      - run: rm -rf web-dist/.git
-
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-      - id: ecr
-        uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Build and push images to ECR
-        env:
-          REGISTRY: ${{ steps.ecr.outputs.registry }}
-          TAG: ${{ github.sha }}
-        run: |
-          docker build -t $REGISTRY/linkup-backend:$TAG -t $REGISTRY/linkup-backend:latest backend
-          docker build -f deploy/aws/web.Dockerfile -t $REGISTRY/linkup-web:$TAG -t $REGISTRY/linkup-web:latest .
-          docker push --all-tags $REGISTRY/linkup-backend
-          docker push --all-tags $REGISTRY/linkup-web
-
-      - name: Deploy on EC2 through SSM
-        run: |
-          ID=$(aws ec2 describe-instances \
-            --filters Name=tag:Name,Values=linkup Name=instance-state-name,Values=running \
-            --query 'Reservations[0].Instances[0].InstanceId' --output text)
-          echo "Server: $ID"
-          CMD=$(aws ssm send-command --instance-ids "$ID" --document-name AWS-RunShellScript \
-            --comment "LinkUp deploy ${{ github.sha }}" \
-            --parameters 'commands=["/opt/linkup/deploy.sh"]' \
-            --query Command.CommandId --output text)
-          aws ssm wait command-executed --command-id "$CMD" --instance-id "$ID" || true
-          aws ssm get-command-invocation --command-id "$CMD" --instance-id "$ID" \
-            --query '[Status,StandardOutputContent,StandardErrorContent]' --output text
-          STATUS=$(aws ssm get-command-invocation --command-id "$CMD" --instance-id "$ID" --query Status --output text)
-          [ "$STATUS" = "Success" ]
-
-      - name: Smoke test
-        run: |
-          IP=$(aws ec2 describe-instances \
-            --filters Name=tag:Name,Values=linkup Name=instance-state-name,Values=running \
-            --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)
-          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "http://$IP/health"
-          echo "LinkUp is live at http://$IP  (web app: http://$IP/app/)"
+          git clone -q --bare "$GITHUB_WORKSPACE" /tmp/repo.git; git -C /tmp/repo.git branch -f labs HEAD
+          docker compose exec -T -u root jenkins mkdir -p /srv; docker cp /tmp/repo.git $(docker compose ps -q jenkins):/srv/repo.git
+          docker compose exec -T -u root jenkins chown -R jenkins /srv/repo.git
+          mkdir -p t; cat > t/init.groovy <<'G'
+          import jenkins.model.*; import hudson.security.*; import org.jenkinsci.plugins.workflow.job.*; import org.jenkinsci.plugins.workflow.cps.*
+          import hudson.plugins.git.*
+          hudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT = true
+          def j = Jenkins.get(); j.setAuthorizationStrategy(new AuthorizationStrategy.Unsecured()); j.setInstallState(jenkins.install.InstallState.INITIAL_SETUP_COMPLETED)
+          def p = j.createProject(WorkflowJob, 'linkup')
+          def scm = new GitSCM([new UserRemoteConfig('/srv/repo.git', null, null, null)], [new BranchSpec('*/labs')], null, null, [])
+          p.setDefinition(new CpsScmFlowDefinition(scm, 'labs/jenkins/Jenkinsfile')); p.save(); p.scheduleBuild2(0)
+          G
+          docker compose exec -T jenkins mkdir -p /var/jenkins_home/init.groovy.d
+          docker compose cp t/init.groovy jenkins:/var/jenkins_home/init.groovy.d/x.groovy
+          docker compose restart jenkins
+          L=/var/jenkins_home/jobs/linkup/builds/1/log
+          for i in $(seq 90); do docker compose exec -T jenkins grep -q "^Finished:" $L 2>/dev/null && break; sleep 5; done
+          docker compose exec -T jenkins cat $L | sed 's/\x1b\[8m[^\x1b]*\x1b\[0m//g' | tail -90
+          docker compose exec -T jenkins grep -q "Finished: SUCCESS" $L
+      - if: failure()
+        run: docker compose -f labs/jenkins/compose.yml logs --tail 60
