@@ -1,0 +1,89 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: linkup
+---
+# Storage for the database and photos.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: linkup-data
+  namespace: linkup
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: linkup-api
+  namespace: linkup
+spec:
+  # One copy only: SQLite is a single file, and live chat lives in memory.
+  # With PostgreSQL and Redis this could be 3.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: linkup-api
+  template:
+    metadata:
+      labels:
+        app: linkup-api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: api
+          image: linkup-backend:1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: linkup-secret
+                  key: SECRET_KEY
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          startupProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: linkup-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: linkup
+  namespace: linkup
+spec:
+  selector:
+    app: linkup-api
+  ports:
+    - port: 80
+      targetPort: 8000

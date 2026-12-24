@@ -1,0 +1,97 @@
+// LinkUp's pipeline in Jenkins: test, build, check, and (if you want) push to Amazon ECR.
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    timeout(time: 30, unit: 'MINUTES')
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '10'))
+  }
+
+  triggers {
+    pollSCM('H/5 * * * *')   // look for new commits about every 5 minutes
+  }
+
+  parameters {
+    booleanParam(name: 'PUSH', defaultValue: false, description: 'Push the image to Amazon ECR')
+    string(name: 'REGISTRY', defaultValue: '', description: 'Like 123456789012.dkr.ecr.ap-south-1.amazonaws.com')
+  }
+
+  environment {
+    IMAGE = "linkup-backend:${env.BUILD_NUMBER}"
+  }
+
+  stages {
+    stage('Test') {
+      agent {
+        docker {
+          image 'python:3.12-slim'
+          reuseNode true
+        }
+      }
+      environment {
+        HOME = "${env.WORKSPACE_TMP}"   // the container's user has no home folder of its own
+      }
+      steps {
+        dir('backend') {
+          sh '''
+            python -m venv "$HOME/venv"
+            . "$HOME/venv/bin/activate"
+            pip install -q -r requirements.txt
+            pytest -q --junitxml=results.xml
+          '''
+        }
+      }
+      post {
+        always { junit 'backend/results.xml' }
+      }
+    }
+
+    stage('Build image') {
+      steps {
+        sh 'docker build -t "$IMAGE" backend'
+      }
+    }
+
+    stage('Smoke test') {
+      steps {
+        sh '''
+          docker run -d --name "smoke-$BUILD_NUMBER" -e SECRET_KEY=$(head -c 32 /dev/urandom | sha256sum | cut -c1-64) "$IMAGE"
+          for i in $(seq 1 20); do
+            if docker exec "smoke-$BUILD_NUMBER" python -c "import urllib.request as u; print(u.urlopen('http://127.0.0.1:8000/health').read())"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs "smoke-$BUILD_NUMBER"
+          exit 1
+        '''
+      }
+      post {
+        always { sh 'docker rm -f "smoke-$BUILD_NUMBER" || true' }
+      }
+    }
+
+    stage('Push to ECR') {
+      when { expression { params.PUSH } }
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'aws-jenkins',
+            usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+          sh '''
+            docker run --rm -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY amazon/aws-cli \
+              ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin "$REGISTRY"
+            docker tag "$IMAGE" "$REGISTRY/$IMAGE"
+            docker push "$REGISTRY/$IMAGE"
+            docker logout "$REGISTRY"
+          '''
+        }
+      }
+    }
+  }
+
+  post {
+    success { echo 'LinkUp passed every stage.' }
+    failure { echo 'Something failed. Open the first red stage and read its log from the bottom.' }
+  }
+}

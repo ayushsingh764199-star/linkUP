@@ -1,0 +1,42 @@
+# LinkUp + Nginx + PostgreSQL on your PC.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: linkup
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Create the .env file first}
+      POSTGRES_DB: linkup
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U linkup"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: .
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Create the .env file first}
+      DATABASE_URL: postgresql+psycopg://linkup:${DB_PASSWORD}@db:5432/linkup
+    volumes:
+      - media:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ../../deploy/aws/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  media:

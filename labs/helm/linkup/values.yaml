@@ -1,0 +1,7 @@
+image:
+  repository: linkup-backend
+  tag: "1"
+port: 80
+storage: 1Gi
+memoryLimit: 512Mi
+secretName: linkup-secret   # made by hand, never in Git

@@ -1,0 +1,29 @@
+services:
+  docker:
+    image: docker:dind
+    privileged: true            # needed to run Docker inside Docker
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+    volumes:
+      - certs:/certs/client
+      - jenkins-data:/var/jenkins_home
+    restart: unless-stopped
+
+  jenkins:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"   # only this PC can open it
+    environment:
+      DOCKER_HOST: tcp://docker:2376
+      DOCKER_CERT_PATH: /certs/client
+      DOCKER_TLS_VERIFY: "1"
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - certs:/certs/client:ro
+    depends_on:
+      - docker
+    restart: unless-stopped
+
+volumes:
+  certs:
+  jenkins-data:

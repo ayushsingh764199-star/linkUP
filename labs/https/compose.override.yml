@@ -1,0 +1,23 @@
+# Docker Compose adds this to compose.yml by itself, because of its name.
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Add DOMAIN=your-name.duckdns.org to .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data          # keeps the certificate
+    depends_on:
+      - web
+    restart: unless-stopped
+
+  web:
+    ports: !reset []              # only Caddy faces the internet now
+    volumes:
+      - ./real-ip.conf:/etc/nginx/conf.d/00-real-ip.conf:ro
+
+volumes:
+  caddy-data:

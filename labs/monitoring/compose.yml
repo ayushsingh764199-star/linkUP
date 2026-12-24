@@ -1,0 +1,28 @@
+services:
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  blackbox:            # visits a website and reports if it works
+    image: prom/blackbox-exporter:v0.25.0
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  node:                # reports CPU, memory and disk
+    image: prom/node-exporter:v1.8.2
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana:/var/lib/grafana
+
+volumes:
+  grafana:

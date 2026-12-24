@@ -1,0 +1,58 @@
+# A web server that shows LinkUp's status page.
+- name: Set up the web server
+  hosts: web
+  become: true                 # use sudo
+  vars:
+    page_title: LinkUp status
+    port: 8090
+
+  tasks:
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Make the page's folder
+      ansible.builtin.file:
+        path: /var/www/status
+        state: directory
+        mode: "0755"
+
+    - name: Write the page
+      ansible.builtin.template:
+        src: index.html.j2
+        dest: /var/www/status/index.html
+        mode: "0644"
+
+    - name: Configure Nginx
+      ansible.builtin.template:
+        src: status.conf.j2
+        dest: /etc/nginx/conf.d/status.conf
+        mode: "0644"
+        validate: ""
+      notify: Reload Nginx      # only if this file changed
+
+    - name: Nginx is running, now and after a restart
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Apply waiting reloads now
+      ansible.builtin.meta: flush_handlers
+
+    - name: The page answers
+      ansible.builtin.uri:
+        url: "http://localhost:{{ port }}/"
+      register: answer
+      until: answer.status == 200
+      retries: 5
+      delay: 1
+
+  handlers:
+    - name: Reload Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

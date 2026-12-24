@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write        # to store the image on GitHub
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+
+  image:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, check, then publish
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+        run: |
+          IMAGE=${IMAGE,,}                       # names must be lowercase
+          docker build -t $IMAGE:latest -t $IMAGE:${{ github.sha }} .
+          docker run -d --name t -p 8000:8000 $IMAGE:latest
+          curl -fsS --retry 10 --retry-delay 2 --retry-all-errors localhost:8000/health
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push --all-tags $IMAGE

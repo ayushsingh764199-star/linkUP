@@ -1,0 +1,5 @@
+apiVersion: v2
+name: linkup
+description: LinkUp's backend
+version: 0.1.0        # the chart's version
+appVersion: "0.3.0"   # LinkUp's version

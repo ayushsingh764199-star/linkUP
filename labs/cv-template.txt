@@ -1,0 +1,24 @@
+YOUR NAME
+City | phone | email | linkedin.com/in/you | github.com/you
+
+SUMMARY
+Junior DevOps engineer. Deployed and run a real web app on AWS with Terraform,
+Docker and an automated pipeline. Looking for a junior DevOps or cloud support role.
+
+SKILLS
+Cloud: AWS (EC2, VPC, IAM, S3, ECR, Lambda, CloudWatch)
+Containers: Docker, Compose, Kubernetes (kind)
+Automation: Terraform, GitHub Actions, Jenkins, Ansible, Bash, Python
+Systems: Linux, Nginx, networking, Prometheus, Grafana
+
+PROJECTS
+LinkUp, group planning app | link to video | link to diagram
+- Built the AWS network and server with Terraform: VPC, EC2, IAM, ECR.
+- Set up a pipeline that runs 54 tests and deploys each push, with no stored keys.
+- Added HTTPS, backups to S3 and a Lambda checker that emails me if it goes down.
+Mini LinkUp, my own voting API | github.com/you/mini-linkup
+- Wrote the API, tests, Docker image and pipeline from an empty folder.
+
+EDUCATION AND CERTIFICATES
+Degree, college, year
+AWS Certified Cloud Practitioner, month year (only if you've passed it)
