@@ -1,6 +1,6 @@
 #!/bin/bash
 cd mobile
-mkdir -p /tmp/shots; adb logcat -c
+mv tour_src integration_test; mv integration_test/tour_test.txt integration_test/tour_test.dart; mkdir -p /tmp/shots; adb logcat -c
 ( flutter test integration_test/tour_test.dart -d emulator-5554 2>&1 | tee /tmp/shots/tour.log ) &
 T=$!
 while kill -0 $T 2>/dev/null; do

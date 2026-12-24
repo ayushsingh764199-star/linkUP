@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart' show decodeImageFromList;
@@ -314,8 +315,8 @@ class Demo {
     final sum = weights.values.fold<num>(0, (a, b) => a + b);
     if (sum <= 0) throw _Err(422, 'Split values must add up to more than zero');
     final raw = {for (final e in weights.entries) e.key: total * e.value / sum};
-    final parts = {for (final e in raw.entries) e.key: e.value.floor()};
-    final left = total - parts.values.fold(0, (a, b) => a + b);
+    final parts = <int, int>{for (final e in raw.entries) e.key: e.value.floor()};
+    final left = total - parts.values.fold<int>(0, (a, b) => a + b);
     final order = raw.keys.toList()..sort((a, b) => (raw[b]! - parts[b]!).compareTo(raw[a]! - parts[a]!));
     for (final u in order.take(left)) {
       parts[u] = parts[u]! + 1;
@@ -325,7 +326,7 @@ class Demo {
 
   static J _balances(int squad) {
     final who = (_squads.firstWhere((s) => s['id'] == squad)['roles'] as Map).keys.cast<int>().toList();
-    final net = {for (final u in who) u: 0};
+    final net = <int, int>{for (final u in who) u: 0};
     void add(int u, int v) => net[u] = (net[u] ?? 0) + v;
     var total = 0, mine = 0;
     for (final e in _expenses.where((e) => e['squad_id'] == squad)) {
