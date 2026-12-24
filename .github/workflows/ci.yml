@@ -2,7 +2,7 @@
 # Runs on GitHub's servers every time code is pushed to main:
 #   1. backend  → install Python packages, run the tests
 #   2. android  → check the Flutter code, run its tests, build the APK
-# The APK appears under: Actions tab → latest run → Artifacts → "linkup-apk".
+# The newest APK is under Releases on main. Every run also keeps it: Actions tab → latest run → Artifacts → "linkup-apk".
 name: CI
 
 on:
@@ -156,6 +156,26 @@ jobs:
           name: linkup-apk
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+
+  # Puts the newest app at one fixed download address:
+  #   github.com/<you>/linkUP/releases/download/app/LinkUp.apk
+  release:
+    runs-on: ubuntu-latest
+    needs: [android, backend]
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linkup-apk
+      - run: |
+          mv app-release.apk LinkUp.apk
+          gh release view app || gh release create app --target "$GITHUB_SHA" --title "LinkUp for Android" --notes "Tap LinkUp.apk to download the newest app. Uninstall any older LinkUp first."
+          gh release upload app LinkUp.apk --clobber
 
   # Web version for iPhones / any browser. The server pulls the "web-build" branch
   # and serves it at http://<server>/app/

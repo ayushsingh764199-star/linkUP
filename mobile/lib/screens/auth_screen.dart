@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -57,6 +58,17 @@ class _AuthScreenState extends State<AuthScreen> {
       await Session.loggedIn(Map<String, dynamic>.from(res));
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _demo() async {
+    setState(() => _busy = true);
+    try {
+      await Session.startDemo();
+    } catch (_) {
+      if (mounted) toast(context, "The demo couldn't start. Close the app and try again.");
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -177,6 +189,27 @@ class _AuthScreenState extends State<AuthScreen> {
                     child: PillButton(_signup ? 'Create account' : 'Log in', busy: _busy,
                         onTap: (_signup && !_adult) ? null : _submit),
                   ),
+                  if (!kIsWeb) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 52),
+                          foregroundColor: C.ink,
+                          side: BorderSide(color: C.ink, width: 1.5),
+                          shape: const StadiumBorder(),
+                        ),
+                        onPressed: _busy ? null : _demo,
+                        child: Text(tr('Try the demo'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Text(tr('No account needed. Sample friends, only on this phone.'),
+                          textAlign: TextAlign.center, style: TextStyle(color: C.muted, fontSize: 13)),
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   Center(
                     child: TextButton(

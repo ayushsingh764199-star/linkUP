@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'demo.dart';
 import 'live.dart';
 import 'live_share.dart';
 import 'vault.dart';
@@ -36,6 +37,15 @@ class Session {
     Api.onUnauthorized = () => logout();
     final prefs = await SharedPreferences.getInstance();
     Api.serverOverride = prefs.getString('server');
+    if (prefs.getBool('demo') == true) {
+      try {
+        await startDemo();
+        return true;
+      } catch (_) {
+        await logout(silent: true);
+        return false;
+      }
+    }
     final token = await Vault.readToken();
     if (token == null) return false;
     Api.token = token;
@@ -67,6 +77,14 @@ class Session {
     }
   }
 
+  /// "Try the demo": sample friends on this phone only, no account or server needed.
+  static Future<void> startDemo() async {
+    await Demo.start();
+    (await SharedPreferences.getInstance()).setBool('demo', true);
+    Api.serverOverride = Demo.url; // not saved: the real server address stays as it was
+    await loggedIn(Demo.login());
+  }
+
   static Future<void> loggedIn(Map<String, dynamic> res) async {
     Api.token = res['token'] as String;
     final prefs = await SharedPreferences.getInstance();
@@ -96,6 +114,11 @@ class Session {
     final prefs = await SharedPreferences.getInstance();
     await Vault.clear();
     await prefs.remove('me');
+    if (prefs.getBool('demo') == true) {
+      await prefs.remove('demo');
+      await Demo.stop();
+      Api.serverOverride = prefs.getString('server');
+    }
     // Saved copies for offline use belong to this account, so they go too.
     for (final k in prefs.getKeys().where((k) => k.startsWith('c:')).toList()) {
       await prefs.remove(k);

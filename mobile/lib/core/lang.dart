@@ -17,6 +17,7 @@ const _hi = <String, String>{
   'Search': 'खोजें', 'Settings': 'सेटिंग्स', 'Reply': 'जवाब दें', 'Pay': 'भुगतान करें', 'Leave': 'छोड़ें', 'Continue': 'आगे बढ़ें',
   'Try again': 'फिर कोशिश करें', 'Done': 'हो गया', 'Send': 'भेजें', 'Saved ✓': 'सेव हो गया ✓', 'Code copied': 'कोड कॉपी हो गया',
   // Login
+  'Try the demo': 'डेमो देखें', 'No account needed. Sample friends, only on this phone.': 'अकाउंट की ज़रूरत नहीं। नकली दोस्त, सिर्फ़ इसी फ़ोन पर।',
   'Welcome back 👋': 'वापसी पर स्वागत है 👋', 'Make your account': 'अपना अकाउंट बनाएँ', 'Log in': 'लॉग इन करें', 'Log out': 'लॉग आउट',
   'Create account': 'अकाउंट बनाएँ', 'I already have an account': 'मेरा अकाउंट पहले से है', 'New here? Create an account': 'नए हैं? अकाउंट बनाएँ',
   'Email or username': 'ईमेल या यूज़रनेम', 'Email': 'ईमेल', 'Username': 'यूज़रनेम', 'Your name': 'आपका नाम', 'Name': 'नाम', 'Password': 'पासवर्ड',
