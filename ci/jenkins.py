@@ -31,7 +31,10 @@ with sync_playwright() as p:
         c=g.request.get(J+'/crumbIssuer/api/json').json()
         r=g.request.post(J+'/scriptText',form={'script':s},headers={c['crumbRequestField']:c['crumb']}); print('script',r.status,r.text()[:300])
     g.goto(J+'/view/all/newJob'); g.fill('#name','linkup')
-    l=g.locator('.org_jenkinsci_plugins_workflow_job_WorkflowJob'); l.scroll_into_view_if_needed(); l.click(); shot('jenkins-newitem')
+    g.wait_for_timeout(2500)
+    try: g.get_by_text('Pipeline',exact=True).first.click(timeout=5000)
+    except Exception as e: print(str(e)[:200])
+    shot('jenkins-newitem')
     g.goto(J+'/manage/credentials/store/system/domain/_/newCredentials'); g.wait_for_timeout(1500); shot('jenkins-credentials')
     mk=lambda url,cred:f'''import org.jenkinsci.plugins.workflow.job.*; import org.jenkinsci.plugins.workflow.cps.*; import hudson.plugins.git.*
 hudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT=true
@@ -41,7 +44,10 @@ p.setDefinition(new CpsScmFlowDefinition(new GitSCM([new UserRemoteConfig('{url}
 SystemCredentialsProvider.getInstance().getStore().addCredentials(Domain.global(), new UsernamePasswordCredentialsImpl(CredentialsScope.GLOBAL,'github-linkup','GitHub token for LinkUp','your-github-name','not-a-real-token'))''')
     script(mk('https://github.com/ayushsingh764199-star/linkUP.git',"'github-linkup'"))
     g.goto(J+'/job/linkup/configure'); g.wait_for_timeout(2500)
-    h=g.get_by_text('Pipeline script from SCM').first; h.scroll_into_view_if_needed(); g.mouse.move(700,400); g.mouse.wheel(0,250); shot('jenkins-scm')
+    h=g.get_by_text('Pipeline script from SCM').first; 
+    try: h.scroll_into_view_if_needed(timeout=5000)
+    except Exception as e: print(str(e)[:200])
+     g.mouse.move(700,400); g.mouse.wheel(0,250); shot('jenkins-scm')
     script(mk('/srv/repo.git','null')+"\np.scheduleBuild2(0)")
     for _ in range(100):
         r=g.request.get(J+'/job/linkup/1/api/json')

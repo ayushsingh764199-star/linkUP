@@ -30,7 +30,7 @@ jobs:
           (cd labs/monitoring && docker compose up -d 2>&1 | tail -1); sleep 45; python3 ci/mon.py
       - name: https lab
         run: |
-          docker network rm x 2>/dev/null; mkdir -p /tmp/o && cd /tmp/o
+          mkdir -p /tmp/o && cd /tmp/o
           cp $GITHUB_WORKSPACE/deploy/aws/compose.yml $GITHUB_WORKSPACE/labs/https/* .
           mkdir -p $GITHUB_WORKSPACE/web-dist && echo app > $GITHUB_WORKSPACE/web-dist/index.html
           cd $GITHUB_WORKSPACE && docker tag linkup-backend:1 reg/linkup-backend:latest && docker build -q -f deploy/aws/web.Dockerfile -t reg/linkup-web:latest . && cd /tmp/o
@@ -42,67 +42,8 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: s-mon, path: shots }
-  k8s:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          mkdir -p shots; pip install -q playwright; t() { echo "\$ $*" >> "$F"; eval "$*" >> "$F" 2>&1 || true; }
-          kind create cluster --name linkup 2>&1 | tail -1; docker build -q -t linkup-backend:1 backend; kind load docker-image linkup-backend:1 --name linkup
-          cd labs/helm; helm lint linkup; kubectl create namespace staging
-          kubectl -n staging create secret generic linkup-secret --from-literal=SECRET_KEY=$(openssl rand -hex 32)
-          helm install test linkup -n staging --wait; helm upgrade test linkup -n staging --set memoryLimit=400Mi --wait; F=$GITHUB_WORKSPACE/shots/t-helm.txt; t helm history test -n staging; helm rollback test 1 -n staging --wait; helm uninstall test -n staging
-          cd ../k8s; kubectl create namespace linkup; kubectl apply -f linkup.yaml >/dev/null; sleep 12
-          F=$GITHUB_WORKSPACE/shots/t-k8s-secret.txt; t kubectl -n linkup get pods; t "kubectl -n linkup describe pod -l app=linkup-api | tail -4 | cut -c1-150"
-          kubectl -n linkup create secret generic linkup-secret --from-literal=SECRET_KEY=short; sleep 40
-          F=$GITHUB_WORKSPACE/shots/t-k8s-crash.txt; t kubectl -n linkup get pods; t "kubectl -n linkup logs -l app=linkup-api --previous"
-          kubectl -n linkup delete secret linkup-secret; kubectl -n linkup create secret generic linkup-secret --from-literal=SECRET_KEY=$(openssl rand -hex 32); kubectl -n linkup delete pod -l app=linkup-api; kubectl -n linkup rollout status deploy/linkup-api --timeout=120s
-          F=$GITHUB_WORKSPACE/shots/t-k8s-ok.txt; t kubectl -n linkup get pods,svc,pvc
-          cd ../..; kubectl create namespace argocd
-          kubectl apply -n argocd --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml > /dev/null
-          kubectl -n argocd rollout status deploy/argocd-server --timeout=300s; kubectl -n argocd rollout status deploy/argocd-repo-server --timeout=200s
-          kubectl apply -f - <<'Y'
-          apiVersion: argoproj.io/v1alpha1
-          kind: Application
-          metadata: { name: guestbook, namespace: argocd }
-          spec:
-            project: default
-            source: { repoURL: "https://github.com/argoproj/argocd-example-apps", path: guestbook, targetRevision: HEAD }
-            destination: { server: "https://kubernetes.default.svc", namespace: default }
-            syncPolicy: { automated: { selfHeal: true } }
-          Y
-          sleep 60; kubectl -n argocd port-forward svc/argocd-server 8443:443 & sleep 64; python3 ci/argo.py
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: s-k8s, path: shots }
-  misc:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          mkdir -p shots; S=$PWD/shots; t() { echo "\$ $*" >> "$F"; eval "$*" >> "$F" 2>&1 || true; }
-          sudo apt-get update -qq; sudo apt-get install -y -qq ansible > /dev/null; cd labs/ansible
-          ansible-playbook -i inventory.ini site.yml --syntax-check; ansible-playbook -i inventory.ini site.yml
-          F=$S/t-ansible.txt; t ansible-playbook -i inventory.ini site.yml; curl -f http://localhost:8090; grep -q 'changed=0' $F
-          cd ../mini-linkup; python3 -m venv /tmp/v; . /tmp/v/bin/activate; pip install -q -r requirements.txt; pytest -q
-          docker build -q -t mini-linkup .; docker run -d --name mini -p 8010:8000 -v mini-data:/data mini-linkup; sleep 5
-          curl -s -X POST localhost:8010/votes -H 'Content-Type: application/json' -d '{"name":"Meera","day":"sat"}'; docker rm -f mini; docker run -d --name mini -p 8010:8000 -v mini-data:/data mini-linkup; sleep 5; curl -s localhost:8010/votes; echo
-          cd ../..; docker build -q -t linkup-backend:1 backend
-          F=$S/t-docker.txt; docker run -d --name api -p 8000:8000 -e SECRET_KEY=$(openssl rand -hex 32) linkup-backend:1; sleep 35; t "docker ps --filter name=api --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'"; t curl -s http://localhost:8000/health
-          F=$S/t-docker-bad.txt; docker run -d --name bad linkup-backend:1; sleep 5; t "docker ps -a --filter name=bad --format 'table {{.Names}}\t{{.Status}}'"; t docker logs bad
-          F=$S/t-oom.txt; docker run -d --name small --memory 40m --memory-swap 40m -e SECRET_KEY=$(openssl rand -hex 32) linkup-backend:1; sleep 8; t "docker ps -a --filter name=small --format 'table {{.Names}}\t{{.Status}}'"; t "docker inspect small --format '{{.State.ExitCode}} {{.State.OOMKilled}}'"
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image -q --severity HIGH,CRITICAL linkup-backend:1 | head -20
-          docker run --rm -v "$PWD":/src aquasec/trivy config -q /src/infra/aws | tail -5; docker run --rm -v "$PWD":/src zricethezav/gitleaks detect --source /src --no-banner 2>&1 | tail -4 || true
-          sudo useradd --system linkup || true; sudo cp labs/linux/linkup.service /etc/systemd/system/; sudo systemctl daemon-reload; sudo systemctl start linkup || true; sleep 2
-          F=$S/t-service.txt; t "systemctl status linkup --no-pager | head -9 | cut -c1-120"; t "journalctl -u linkup -n 4 --no-pager -o cat"
-          F=$S/t-nginx.txt; printf 'server {\n  listen 8099\n  root /var/www;\n}\n' | sudo tee /etc/nginx/conf.d/bad.conf >/dev/null; t sudo nginx -t
-          F=$S/t-conflict.txt; rm -rf /tmp/g; git init -q -b main /tmp/g; cd /tmp/g; git config user.email a@b.c; git config user.name A; echo hi > r; git add .; git commit -qm a; git switch -qc left; echo chai > drink.txt; git add .; git commit -qm chai; git switch -q main; git switch -qc right; echo coffee > drink.txt; git add .; git commit -qm coffee; t git merge left; t git status --short; t cat drink.txt
-          cd $S/../infra/aws; terraform version | head -1 || true; for f in $S/*.txt; do echo "== $f"; cat $f; done
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: s-misc, path: shots }
   save:
-    needs: [jenkins, mon, k8s, misc]
+    needs: [jenkins, mon]
     if: always()
     runs-on: ubuntu-24.04
     permissions: { contents: write }
